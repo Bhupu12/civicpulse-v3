@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>CivicPulse — How to open on your phone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root { --bg:#0d1117; --bg2:#161b22; --bg3:#1c2333; --border:rgba(255,255,255,0.1); --orange:#ff6b35; --green:#3fb950; --text:#e6edf3; --text2:#8b949e; --text3:#6e7681; --font:'Space Grotesk',sans-serif; --mono:'Space Mono',monospace; }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:36px;max-width:520px;width:100%}
+    .logo{font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:4px}
+    .logo span{color:var(--orange)}
+    .sub{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:32px}
+    h2{font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px}
+    p{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:20px;font-family:var(--mono)}
+    .step{display:flex;gap:14px;margin-bottom:20px;align-items:flex-start}
+    .snum{width:28px;height:28px;border-radius:50%;background:rgba(255,107,53,0.15);color:var(--orange);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .stxt{font-size:13px;color:var(--text2);line-height:1.6}
+    .stxt strong{color:var(--text);font-weight:600}
+    code{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px;color:var(--orange)}
+    .cmd-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;margin:12px 0 20px;font-family:var(--mono);font-size:13px;color:var(--orange);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .copy-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:none;color:var(--text2);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+    .copy-btn:hover{background:rgba(255,107,53,.1);border-color:var(--orange);color:var(--orange)}
+    .divider{height:1px;background:var(--border);margin:28px 0}
+    .ip-section{background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.2);border-radius:12px;padding:18px;margin-bottom:20px}
+    .ip-label{font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+    .ip-url{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;word-break:break-all}
+    .ip-note{font-size:11px;color:var(--text3);font-family:var(--mono)}
+    .os-tabs{display:flex;gap:1px;background:var(--border);border-radius:8px;overflow:hidden;margin-bottom:20px}
+    .os-tab{flex:1;padding:8px;font-size:12px;font-weight:600;text-align:center;color:var(--text3);cursor:pointer;background:var(--bg2);border:none;font-family:var(--font);transition:all .15s}
+    .os-tab.active{background:var(--bg3);color:var(--orange)}
+    .os-content{display:none}
+    .os-content.active{display:block}
+    .go-btn{display:block;width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,#ff4500,#ff6b35);color:#fff;font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;margin-top:8px;transition:all .2s}
+    .go-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,107,53,.4)}
+    .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(255,107,53,.12);color:var(--orange);border:1px solid rgba(255,107,53,.25);margin-bottom:16px}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo"><span>Civic</span>Pulse</div>
+  <div class="sub">Phone &amp; Install Guide</div>
+
+  <!-- OPEN APP BUTTON -->
+  <div class="badge">🚀 Running locally</div>
+  <h2>Open app on this computer</h2>
+  <a href="index.html" class="go-btn">Open CivicPulse →</a>
+
+  <div class="divider"></div>
+
+  <!-- PHONE ACCESS -->
+  <h2 style="margin-bottom:8px">📱 Open on your phone</h2>
+  <p>Your phone and computer must be on the <strong style="color:var(--text)">same WiFi network</strong>. Then use this URL on your phone:</p>
+
+  <div class="ip-section">
+    <div class="ip-label">🌐 Your network URL</div>
+    <div class="ip-url" id="ip-url">Finding your IP…</div>
+    <div class="ip-note" id="ip-note">Type this in your phone's browser</div>
+  </div>
+
+  <p>Not sure which port? If you started the server with:</p>
+  <div class="os-tabs">
+    <button class="os-tab active" onclick="showOs('py')">Python</button>
+    <button class="os-tab" onclick="showOs('vs')">VS Code</button>
+    <button class="os-tab" onclick="showOs('node')">Node/npx</button>
+  </div>
+  <div class="os-content active" id="os-py">
+    <div class="step"><div class="snum">1</div><div class="stxt">You ran <code>python3 -m http.server 8080</code> — port is <strong>8080</strong></div></div>
+    <div class="step"><div class="snum">2</div><div class="stxt">On your phone, type: <code id="py-url">192.168.x.x:8080</code></div></div>
+  </div>
+  <div class="os-content" id="os-vs">
+    <div class="step"><div class="snum">1</div><div class="stxt">VS Code Live Server uses port <strong>5500</strong></div></div>
+    <div class="step"><div class="snum">2</div><div class="stxt">On your phone, type: <code id="vs-url">192.168.x.x:5500</code></div></div>
+  </div>
+  <div class="os-content" id="os-node">
+    <div class="step"><div class="snum">1</div><div class="stxt">npx serve uses port <strong>3000</strong></div></div>
+    <div class="step"><div class="snum">2</div><div class="stxt">On your phone, type: <code id="node-url">192.168.x.x:3000</code></div></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- HOW TO FIND YOUR IP -->
+  <h2 style="margin-bottom:16px">🔍 How to find your computer's IP</h2>
+  <div class="step">
+    <div class="snum">W</div>
+    <div class="stxt"><strong>Windows:</strong> Press <code>Win+R</code> → type <code>cmd</code> → type <code>ipconfig</code> → look for <strong>IPv4 Address</strong> under your WiFi adapter</div>
+  </div>
+  <div class="step">
+    <div class="snum">M</div>
+    <div class="stxt"><strong>Mac:</strong> System Settings → Network → WiFi → Details → IP Address. Or open Terminal and type <code>ipconfig getifaddr en0</code></div>
+  </div>
+  <div class="step">
+    <div class="snum">L</div>
+    <div class="stxt"><strong>Linux:</strong> Open Terminal → type <code>hostname -I</code> — first address is your local IP</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- INSTALL AS APP -->
+  <h2 style="margin-bottom:16px">📲 Install as an app (after opening in browser)</h2>
+  <div class="step">
+    <div class="snum">A</div>
+    <div class="stxt"><strong>Android (Chrome):</strong> Tap the <strong>⋮ menu</strong> → "Add to Home Screen" → Install. Or wait for the install banner at the bottom.</div>
+  </div>
+  <div class="step">
+    <div class="snum">i</div>
+    <div class="stxt"><strong>iPhone/iPad (Safari only):</strong> Tap the <strong>Share button</strong> (box with arrow) → scroll down → "Add to Home Screen" → Add.</div>
+  </div>
+  <div class="step">
+    <div class="snum">💻</div>
+    <div class="stxt"><strong>Desktop Chrome/Edge:</strong> Look for the <strong>⊕ install icon</strong> in the right side of the address bar → click → Install.</div>
+  </div>
+
+  <div style="margin-top:8px;padding:12px 14px;background:rgba(255,107,53,.06);border:1px solid rgba(255,107,53,.2);border-radius:8px;font-size:11px;color:var(--text3);font-family:var(--mono)">
+    ⚠️ iPhone requires Safari (not Chrome) to install PWAs. Desktop Firefox cannot install PWAs — use Chrome or Edge instead.
+  </div>
+</div>
+
+<script>
+function showOs(id) {
+  document.querySelectorAll('.os-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.os-content').forEach(c => c.classList.remove('active'));
+  document.querySelector(`[onclick="showOs('${id}')"]`).classList.add('active');
+  document.getElementById('os-' + id).classList.add('active');
+}
+
+// Try to detect current host IP from the page URL itself
+const host = window.location.hostname;
+const port = window.location.port || '8080';
+const isLocal = host === 'localhost' || host === '127.0.0.1';
+
+const urlEl = document.getElementById('ip-url');
+const noteEl = document.getElementById('ip-note');
+
+if (!isLocal) {
+  // Already accessed via network IP
+  urlEl.textContent = `${host}:${port}`;
+  noteEl.textContent = '✅ You\'re already using the network URL!';
+  urlEl.style.color = 'var(--green)';
+} else {
+  urlEl.textContent = `YOUR_COMPUTER_IP:${port}`;
+  noteEl.textContent = 'Replace YOUR_COMPUTER_IP with your actual IP (see below)';
+}
+
+// Update code snippets with detected port
+['py-url','vs-url','node-url'].forEach((id, i) => {
+  const ports = ['8080','5500','3000'];
+  document.getElementById(id).textContent = isLocal
+    ? `YOUR_IP:${ports[i]}`
+    : `${host}:${ports[i]}`;
+});
+</script>
+</body>
+</html>

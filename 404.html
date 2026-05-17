@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <title>CivicPulse</title>
+  <script>
+    // GitHub Pages SPA redirect fix
+    var path = window.location.pathname;
+    // If someone hits /civicpulse/ or /civicpulse redirect to index
+    window.location.replace(window.location.origin + window.location.pathname.split('/').slice(0,2).join('/') + '/index.html');
+  </script>
+</head>
+<body>Redirecting…</body>
+</html>

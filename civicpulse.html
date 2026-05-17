@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+  <meta http-equiv="Pragma" content="no-cache"/>
+  <meta http-equiv="Expires" content="0"/>
+  <title>CivicPulse v4</title>
+  <meta name="theme-color" content="#0d1117"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+  <meta name="apple-mobile-web-app-title" content="CivicPulse"/>
+  <link rel="icon" href="favicon.ico" type="image/x-icon"/>
+  <link rel="shortcut icon" href="favicon.ico"/>
+  <link rel="manifest" href="manifest.json"/>
+
+  <!-- Fonts matching the screenshot style -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+
+  <!-- Leaflet Map - using jsDelivr (most reliable CDN) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+
+  <!-- Supabase (loads but gracefully falls back) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --bg2:      #161b22;
+      --bg3:      #1c2333;
+      --bg4:      #21262d;
+      --border:   rgba(255,255,255,0.08);
+      --border2:  rgba(255,255,255,0.14);
+      --orange:   #ff6b35;
+      --orange2:  #ff8c42;
+      --blue:     #4a90d9;
+      --blue2:    #58a6ff;
+      --green:    #3fb950;
+      --green2:   #56d364;
+      --amber:    #d29922;
+      --red:      #f85149;
+      --purple:   #bc8cff;
+      --text:     #e6edf3;
+      --text2:    #8b949e;
+      --text3:    #6e7681;
+      --font:     'Space Grotesk', sans-serif;
+      --mono:     'Space Mono', monospace;
+      --r:        12px;
+      --rs:       8px;
+      --st:       env(safe-area-inset-top,0px);
+      --sb:       env(safe-area-inset-bottom,0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+
+    #app { display: flex; flex-direction: column; height: 100%; max-width: 560px; margin: 0 auto; background: var(--bg); position: relative; }
+
+    /* ── TOPBAR ── */
+    .topbar { background: var(--bg2); padding: calc(16px + var(--st)) 20px 16px; display: flex; align-items: flex-start; justify-content: space-between; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-name { font-family: var(--font); font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .brand-name span:first-child { color: var(--orange); }
+    .brand-name span:last-child  { color: var(--text); }
+    .beta-badge { background: rgba(255,107,53,0.15); color: var(--orange); border: 1px solid rgba(255,107,53,0.3); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.05em; }
+    .topbar-sub { font-size: 12px; color: var(--text3); margin-top: 3px; font-family: var(--mono); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .report-btn { background: var(--orange); color: white; border: none; padding: 10px 18px; border-radius: 24px; font-family: var(--font); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+    .report-btn:hover { background: var(--orange2); transform: translateY(-1px); }
+    .report-btn:active { transform: scale(0.97); }
+    .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border2); background: var(--bg3); color: var(--text2); font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
+    .icon-btn:hover { background: var(--bg4); color: var(--text); }
+
+    /* ── STATS ── */
+    .stats-bar { display: flex; gap: 1px; background: var(--border); flex-shrink: 0; }
+    .stat-box { flex: 1; background: var(--bg2); padding: 16px 12px; text-align: center; }
+    .stat-num { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--text); line-height: 1; }
+    .stat-label { font-size: 11px; color: var(--text3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; background: var(--bg2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .tab { flex: 1; padding: 14px 0 12px; font-size: 13px; font-weight: 600; text-align: center; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: none; border-left: none; border-right: none; background: none; font-family: var(--font); }
+    .tab:hover { color: var(--text2); }
+    .tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+    /* ── CONTENT ── */
+    .content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--bg); }
+    .page { display: none; min-height: 100%; }
+    .page.active { display: block; }
+    /* Feed page needs block display so cards flow naturally */
+    #page-feed.active { display: flex; flex-direction: column; min-height: 100%; }
+
+    /* ── FEED ── */
+    .feed-top { padding: 16px 16px 8px; display: flex; align-items: center; justify-content: space-between; }
+    .feed-label { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 14px; scrollbar-width: none; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .fpill { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border2); font-size: 12px; font-weight: 600; color: var(--text2); background: var(--bg2); cursor: pointer; white-space: nowrap; transition: all 0.15s; flex-shrink: 0; font-family: var(--font); }
+    .fpill.active { background: var(--orange); color: white; border-color: var(--orange); }
+    .fpill:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+    .issue-list { padding: 0 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* ── ISSUE CARD ── */
+    .icard { background: var(--bg2); border-radius: var(--r); border: 1px solid var(--border); overflow: hidden; transition: border-color 0.15s, transform 0.1s; cursor: pointer; }
+    .icard:hover { border-color: var(--border2); }
+    .icard:active { transform: scale(0.995); }
+    .icard-inner { display: flex; gap: 0; }
+    .icard-main { flex: 1; padding: 16px; min-width: 0; }
+    .icard-vote { width: 64px; background: var(--bg3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-left: 1px solid var(--border); flex-shrink: 0; cursor: pointer; transition: background 0.15s; }
+    .icard-vote:hover { background: var(--bg4); }
+    .icard-vote.voted { background: rgba(255,107,53,0.12); }
+    .vote-arrow { font-size: 14px; color: var(--text3); transition: color 0.15s; }
+    .icard-vote.voted .vote-arrow { color: var(--orange); }
+    .vote-num { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+    .icard-vote.voted .vote-num { color: var(--orange); }
+
+    .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .cat-icon { font-size: 20px; flex-shrink: 0; }
+    .status-pill { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .s-pending   { background: rgba(210,153,34,0.15);  color: var(--amber); border: 1px solid rgba(210,153,34,0.3); }
+    .s-progress  { background: rgba(63,185,80,0.12);   color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+    .s-sent      { background: rgba(74,144,217,0.12);  color: var(--blue2); border: 1px solid rgba(74,144,217,0.3); }
+    .s-resolved  { background: rgba(188,140,255,0.12); color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+    .s-open      { background: rgba(139,148,158,0.1);  color: var(--text2); border: 1px solid var(--border2); }
+
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.3; margin-bottom: 5px; }
+    .card-loc { font-family: var(--mono); font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+
+    .vote-bar-wrap { margin-bottom: 8px; }
+    .vote-bar-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
+    .vote-count-text { color: var(--orange); font-weight: 700; font-family: var(--mono); }
+    .vote-needed { color: var(--text3); font-family: var(--mono); }
+    .vote-bar { height: 4px; border-radius: 2px; background: var(--bg4); overflow: hidden; }
+    .vote-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--orange), var(--orange2)); transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+    .vote-fill.done { background: linear-gradient(90deg, var(--green), var(--green2)); }
+
+    .card-footer { display: flex; align-items: center; gap: 12px; }
+    .card-author { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 4px; }
+    .card-comments { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 4px; }
+
+    /* ── REPORT PAGE ── */
+    .report-page { padding: 20px 16px 100px; }
+    .page-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .page-sub { font-size: 13px; color: var(--text3); margin-bottom: 24px; font-family: var(--mono); }
+
+    .photo-zone { border: 2px dashed var(--border2); border-radius: var(--r); min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.15s; background: var(--bg2); position: relative; overflow: hidden; }
+    .photo-zone:hover { border-color: var(--orange); background: rgba(255,107,53,0.05); }
+    .photo-zone.captured { border-color: var(--green); background: rgba(63,185,80,0.05); }
+    .photo-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .pz-icon { font-size: 32px; }
+    .pz-text { font-size: 14px; font-weight: 600; color: var(--text2); }
+    .pz-sub  { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+    .photo-preview { width: 100%; height: 160px; object-fit: cover; }
+
+    .ai-row { display: flex; align-items: center; gap: 8px; background: rgba(74,144,217,0.08); border: 1px solid rgba(74,144,217,0.2); border-radius: var(--rs); padding: 10px 14px; margin-top: 10px; font-size: 12px; color: var(--blue2); font-family: var(--mono); }
+
+    .field-label { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.07em; text-transform: uppercase; margin: 20px 0 10px; }
+
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cat-card { padding: 12px; border-radius: var(--rs); border: 1px solid var(--border); background: var(--bg2); cursor: pointer; transition: all 0.15s; text-align: center; }
+    .cat-card:hover { border-color: var(--border2); }
+    .cat-card.sel  { border-color: var(--orange); background: rgba(255,107,53,0.08); }
+    .cc-icon { font-size: 20px; margin-bottom: 4px; }
+    .cc-name { font-size: 12px; font-weight: 600; color: var(--text2); }
+
+    .desc-input { width: 100%; padding: 12px 14px; border-radius: var(--rs); border: 1px solid var(--border); font-family: var(--font); font-size: 14px; resize: none; color: var(--text); background: var(--bg2); outline: none; transition: border-color 0.15s; min-height: 80px; }
+    .desc-input:focus { border-color: var(--orange); }
+    .desc-input::placeholder { color: var(--text3); }
+
+    .geo-row { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--rs); background: var(--bg2); border: 1px solid var(--border); font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+    .submit-btn { width: 100%; padding: 14px; margin-top: 20px; border-radius: var(--r); border: none; background: var(--orange); color: white; font-family: var(--font); font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+    .submit-btn:hover:not(:disabled) { background: var(--orange2); transform: translateY(-1px); }
+    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
+    .submit-btn:disabled { background: var(--bg4); color: var(--text3); cursor: not-allowed; }
+
+    /* ── MAP PAGE — fixed height, no overflow ── */
+    .map-page { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; overflow: hidden; }
+    #map { flex: 1; min-height: 0; z-index: 0; background: #e8eaed; }
+    #page-map { height: 100%; display: none; flex-direction: column; overflow: hidden; }
+    #page-map.active { display: flex; }
+    .map-strip { padding: 10px 14px; border-top: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; max-height: 90px; }
+    .map-strip h3 { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 7px; }
+    .map-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .map-chips::-webkit-scrollbar { display: none; }
+    .mchip { flex-shrink: 0; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border2); font-size: 11px; font-weight: 600; cursor: pointer; background: var(--bg3); color: var(--text2); transition: all 0.15s; font-family: var(--font); }
+    .mchip:hover { border-color: var(--orange); color: var(--orange); }
+    @keyframes mapspin { to { transform: rotate(360deg); } }
+    .map-strip { padding: 14px 16px; border-top: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+    .map-strip h3 { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+    .map-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .map-chips::-webkit-scrollbar { display: none; }
+    .mchip { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border2); font-size: 12px; font-weight: 600; cursor: pointer; background: var(--bg3); color: var(--text2); transition: all 0.15s; font-family: var(--font); }
+    .mchip:hover { border-color: var(--orange); color: var(--orange); }
+    .mchip.active-chip { background: var(--orange); color: #fff; border-color: var(--orange); }
+    /* Leaflet light map overrides */
+    .leaflet-container { background: #e8eaed !important; font-family: var(--font); }
+    .leaflet-tile { filter: saturate(0.95) contrast(1.02); }
+    .leaflet-control-zoom a { background: #1c2333 !important; color: #e6edf3 !important; border-color: rgba(255,255,255,0.15) !important; font-weight: 700; font-size: 18px; }
+    .leaflet-control-zoom a:hover { background: #21262d !important; }
+    .leaflet-bar { border: none !important; box-shadow: 0 4px 16px rgba(0,0,0,0.4) !important; border-radius: 8px !important; overflow: hidden; }
+    .leaflet-control-attribution { background: rgba(13,17,23,0.75) !important; color: #8b949e !important; font-size: 9px !important; backdrop-filter: blur(4px); }
+    .leaflet-control-attribution a { color: #8b949e !important; }
+    /* Custom popup */
+    .leaflet-popup-content-wrapper { background: #161b22 !important; border: 1px solid rgba(255,255,255,0.14) !important; border-radius: 12px !important; box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important; color: #e6edf3 !important; padding: 0 !important; }
+    .leaflet-popup-content { margin: 0 !important; font-family: 'Space Grotesk',sans-serif !important; width: auto !important; }
+    .leaflet-popup-tip-container { display: none; }
+    .leaflet-popup-close-button { color: #6e7681 !important; font-size: 20px !important; top: 6px !important; right: 8px !important; width: 28px !important; height: 28px !important; line-height: 28px !important; text-align: center; }
+    .leaflet-popup-close-button:hover { color: #e6edf3 !important; background: rgba(255,255,255,0.05) !important; border-radius: 50%; }
+    .cp-tooltip { background: #161b22 !important; border: 1px solid rgba(255,255,255,0.14) !important; color: #e6edf3 !important; font-family: 'Space Grotesk',sans-serif !important; font-size: 12px !important; padding: 4px 10px !important; border-radius: 6px !important; box-shadow: none !important; }
+    /* Custom marker */
+    .cp-marker { width: 36px; height: 36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.5); cursor: pointer; }
+    .cp-marker-inner { transform: rotate(45deg); font-size: 15px; line-height: 1; }
+    .cp-marker.cat-road  { background: #d97706; }
+    .cp-marker.cat-light { background: #dc2626; }
+    .cp-marker.cat-green { background: #16a34a; }
+    .cp-marker.cat-water { background: #2563eb; }
+    .cp-marker.cat-other { background: #ff6b35; }
+    /* Popup card */
+    .pop-card { padding: 14px 16px; min-width: 220px; }
+    .pop-status { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .pop-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; margin-bottom: 4px; }
+    .pop-addr { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 10px; }
+    .pop-votes { display: flex; align-items: center; gap: 8px; }
+    .pop-vote-bar { flex: 1; height: 5px; border-radius: 3px; background: var(--bg4); overflow: hidden; }
+    .pop-vote-fill { height: 100%; border-radius: 3px; background: var(--orange); }
+    .pop-vote-fill.done { background: var(--green); }
+    .pop-vote-num { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--orange); white-space: nowrap; }
+    .pop-vote-num.done { color: var(--green); }
+    .pop-btn { display: block; width: 100%; margin-top: 10px; padding: 8px; border-radius: 8px; border: none; background: var(--orange); color: #fff; font-family: var(--font); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+    .pop-btn:hover { background: var(--orange2); }
+    /* Map filter bar */
+    .map-filter-bar { display: flex; gap: 1px; background: var(--border); flex-shrink: 0; }
+    .mfbtn { flex: 1; padding: 8px 4px; font-size: 11px; font-weight: 700; text-align: center; color: var(--text3); background: var(--bg2); cursor: pointer; border: none; font-family: var(--font); transition: all 0.15s; }
+    .mfbtn.active { color: var(--orange); background: rgba(255,107,53,0.08); }
+    .mfbtn:hover:not(.active) { color: var(--text2); }
+
+    /* ── COUNCIL PAGE ── */
+    .council-page { padding: 20px 16px 100px; }
+    .s2grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+    .scard { background: var(--bg2); border-radius: var(--rs); padding: 16px; border: 1px solid var(--border); }
+    .scard-num { font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--orange); line-height: 1; }
+    .scard-lbl { font-size: 11px; color: var(--text3); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .sec-head { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+    .citem { background: var(--bg2); border-radius: var(--rs); border: 1px solid var(--border); padding: 14px; margin-bottom: 10px; border-left: 3px solid var(--blue2); }
+    .citem.resolved { border-left-color: var(--green); }
+    .citem.pending  { border-left-color: var(--amber); }
+    .ci-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .ci-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 8px; }
+    .ci-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cb-sent     { background: rgba(74,144,217,0.12);  color: var(--blue2); }
+    .cb-resolved { background: rgba(63,185,80,0.12);   color: var(--green); }
+    .cb-pending  { background: rgba(210,153,34,0.12);  color: var(--amber); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); }
+    .empty-state .ei { font-size: 40px; margin-bottom: 12px; }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav { display: flex; background: var(--bg2); border-top: 1px solid var(--border); padding-bottom: var(--sb); flex-shrink: 0; }
+    .bnav { flex: 1; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; color: var(--text3); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border: none; background: none; font-family: var(--font); transition: color 0.15s; }
+    .bnav .bi { font-size: 18px; }
+    .bnav.active { color: var(--orange); }
+    .bnav:hover { color: var(--text2); }
+
+    /* ── TOAST ── */
+    #toast { position: fixed; bottom: calc(80px + var(--sb)); left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg3); color: var(--text); border: 1px solid var(--border2); padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; white-space: nowrap; z-index: 400; opacity: 0; transition: all 0.25s; pointer-events: none; font-family: var(--mono); }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── INSTALL BANNER ── */
+    #ibanner { display: none; position: fixed; bottom: calc(72px + var(--sb)); left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 528px; background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: var(--r); padding: 14px 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); z-index: 200; align-items: center; gap: 12px; }
+    #ibanner .ib-txt { flex: 1; }
+    #ibanner .ib-ttl { font-weight: 700; font-size: 14px; }
+    #ibanner .ib-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+    #ibanner .ib-btn { padding: 8px 16px; border-radius: var(--rs); background: var(--orange); color: white; border: none; font-family: var(--font); font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    #ibanner .ib-x  { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 18px; flex-shrink: 0; }
+
+    /* ── DESKTOP LAYOUT ── */
+    @media(min-width:900px) {
+      body { background: #070b10; min-height: 100vh; display: block; }
+      #app {
+        max-width: 1400px; margin: 0 auto; height: 100vh;
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "topbar topbar" "stats stats" "sidebar content";
+        overflow: hidden;
+      }
+      .topbar    { grid-area: topbar; }
+      .stats-bar { grid-area: stats; }
+      .tabs      { grid-area: sidebar; flex-direction: column; border-bottom: none; border-right: 1px solid var(--border); background: var(--bg2); padding-top: 8px; overflow-y: auto; align-items: stretch; }
+      .tab       { flex: none; padding: 14px 20px; text-align: left; border-bottom: none !important; border-left: 3px solid transparent; border-right: none; justify-content: flex-start; gap: 10px; font-size: 13px; }
+      .tab.active { border-left-color: var(--orange) !important; background: rgba(255,107,53,0.06); }
+      .content   { grid-area: content; overflow-y: auto; overflow-x: hidden; height: 100%; }
+      .bottom-nav { display: none !important; }
+      .issue-list   { padding: 0 28px 80px; }
+      .report-page  { padding: 28px 36px 80px; max-width: 640px; }
+      .council-page { padding: 28px 36px 80px; }
+      .feed-top     { padding: 22px 28px 10px; }
+      .filter-row   { padding: 0 28px 16px; }
+      .stat-box     { padding: 20px 16px; }
+      .stat-num     { font-size: 32px; }
+      #page-map  { height: 100%; display: none; flex-direction: column; overflow: hidden; }
+      #page-map.active { display: flex !important; }
+      .map-page  { height: 100%; min-height: 0; }
+    }
+    @media(min-width:1200px) { #app { grid-template-columns: 220px 1fr; } }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div>
+      <div class="brand">
+        <div class="brand-name"><span>Civic</span><span>Pulse</span></div>
+        <span class="beta-badge">BETA</span>
+      </div>
+      <div class="topbar-sub" id="topbar-sub">📍 Detecting location…</div>
+    </div>
+    <div class="topbar-right">
+      <button class="report-btn" onclick="showPage('report', document.querySelectorAll('.bnav')[1])">+ Report</button>
+      <div class="icon-btn" onclick="showProfile()" id="auth-icon" title="My Profile">👤</div>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-box"><div class="stat-num" id="st-total">—</div><div class="stat-label">Issues</div></div>
+    <div class="stat-box"><div class="stat-num" id="st-sent">—</div><div class="stat-label">Escalated</div></div>
+    <div class="stat-box"><div class="stat-num" id="st-votes">—</div><div class="stat-label">Total Votes</div></div>
+  </div>
+
+  <!-- TABS (sidebar on desktop, top bar on mobile) -->
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('feed',this)" id="tab-feed">🔥 Feed</button>
+    <button class="tab" onclick="showPage('report',this)" id="tab-report">📸 Report Issue</button>
+    <button class="tab" onclick="showPage('crime',this)" id="tab-crime">🚔 Report Crime</button>
+    <button class="tab" onclick="showPage('map',this)" id="tab-map">🗺 Map</button>
+    <button class="tab" onclick="showPage('council',this)" id="tab-council">🏛 Council</button>
+  </div>
+
+  <main class="content">
+
+    <!-- FEED -->
+    <div class="page active" id="page-feed">
+      <div class="feed-top">
+        <span class="feed-label" id="feed-label">All Issues</span>
+        <span style="font-size:11px;color:var(--text3);font-family:var(--mono)" id="feed-count"></span>
+      </div>
+      <div class="filter-row">
+        <button class="fpill active" onclick="setFilter('all',this)">All Issues</button>
+        <button class="fpill" onclick="setFilter('road',this)">🚧 Road &amp; Potholes</button>
+        <button class="fpill" onclick="setFilter('light',this)">💡 Street Lighting</button>
+        <button class="fpill" onclick="setFilter('green',this)">🌳 Green Space</button>
+        <button class="fpill" onclick="setFilter('water',this)">💧 Water</button>
+        <button class="fpill" onclick="setFilter('crime',this)">🚔 Crime</button>
+        <button class="fpill" onclick="setFilter('sent',this)">✅ Sent</button>
+      </div>
+      <div class="issue-list" id="issue-list"></div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="page" id="page-report">
+      <div class="report-page">
+        <div class="page-title">Report an Issue</div>
+        <div class="page-sub">📸 photo + 📍 geotag + 50 votes → council report</div>
+
+        <div class="photo-zone" id="photo-zone">
+          <input type="file" accept="image/*" capture="environment" id="photo-input" onchange="handlePhoto(event)"/>
+          <img id="photo-preview" class="photo-preview" style="display:none"/>
+          <div id="pz-inner">
+            <div class="pz-icon">📷</div>
+            <div class="pz-text">Tap to capture photo</div>
+            <div class="pz-sub">Camera or gallery</div>
+          </div>
+        </div>
+
+        <div class="ai-row" id="ai-row" style="display:none">🤖 AI detected: <strong id="ai-cat">Road damage</strong> — 94% confidence</div>
+
+        <div class="field-label">Category</div>
+        <div class="cat-grid">
+          <div class="cat-card" onclick="selCat(this,'road','Road / Pothole')"><div class="cc-icon">🚧</div><div class="cc-name">Road / Pothole</div></div>
+          <div class="cat-card" onclick="selCat(this,'light','Street Lighting')"><div class="cc-icon">💡</div><div class="cc-name">Street Lighting</div></div>
+          <div class="cat-card" onclick="selCat(this,'green','Green Space')"><div class="cc-icon">🌳</div><div class="cc-name">Green Space</div></div>
+          <div class="cat-card" onclick="selCat(this,'water','Water / Drainage')"><div class="cc-icon">💧</div><div class="cc-name">Water / Drainage</div></div>
+        </div>
+
+        <div class="field-label">Description</div>
+        <textarea class="desc-input" id="desc" placeholder="Describe the issue briefly…" rows="3"></textarea>
+
+        <div class="field-label">Location</div>
+        <div class="geo-row"><span>📍</span><span id="geo-text">Detecting location…</span></div>
+
+        <button class="submit-btn" id="submit-btn" disabled onclick="submitReport()">Post to Community Feed</button>
+      </div>
+    </div>
+
+    <!-- CRIME REPORTING PAGE -->
+    <div class="page" id="page-crime">
+      <div class="report-page">
+        <div class="page-title" style="color:#f85149">🚔 Report Crime</div>
+        <div class="page-sub">Contact the right police based on your location automatically</div>
+
+        <!-- EMERGENCY BANNER -->
+        <div style="background:rgba(248,81,73,0.12);border:2px solid rgba(248,81,73,0.4);border-radius:14px;padding:16px;margin-bottom:20px;text-align:center">
+          <div style="font-size:28px;margin-bottom:6px">🚨</div>
+          <div style="font-size:14px;font-weight:700;color:#f85149;margin-bottom:4px">IN AN EMERGENCY — CALL 999</div>
+          <div style="font-size:12px;color:#94a3b8;font-family:'Space Mono',monospace;margin-bottom:12px">Fire · Police · Ambulance · Coastguard</div>
+          <a href="tel:999" style="display:inline-block;padding:12px 32px;background:#f85149;color:#fff;border-radius:10px;font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;text-decoration:none">📞 Call 999 Now</a>
+        </div>
+
+        <!-- YOUR LOCAL POLICE (auto-detected) -->
+        <div style="font-size:11px;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">🔍 Your detected area</div>
+        <div id="crime-area-detected" style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.2);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:12px;color:#8b949e;font-family:'Space Mono',monospace">
+          Detecting your location…
+        </div>
+
+        <!-- POLICE CONTACTS CARD -->
+        <div id="crime-police-card" style="background:rgba(17,24,39,0.8);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden;margin-bottom:16px">
+          <div style="background:rgba(59,130,246,0.1);border-bottom:1px solid rgba(59,130,246,0.2);padding:14px 16px;display:flex;align-items:center;gap:10px">
+            <span style="font-size:22px">👮</span>
+            <div>
+              <div id="crime-police-name" style="font-size:14px;font-weight:700;color:#e6edf3">Local Police Force</div>
+              <div style="font-size:11px;color:#60a5fa;font-family:'Space Mono',monospace">Auto-detected from your address</div>
+            </div>
+          </div>
+          <div style="padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <a id="crime-police-101" href="tel:101" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;text-decoration:none;transition:opacity .15s">
+              <span style="font-size:20px;margin-bottom:4px">📞</span>
+              <span style="font-size:11px;font-weight:700;color:#60a5fa">101</span>
+              <span style="font-size:10px;color:#6e7681;font-family:'Space Mono',monospace;text-align:center">Non-emergency</span>
+            </a>
+            <a id="crime-police-email" href="mailto:bexley@met.police.uk" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;text-decoration:none;transition:opacity .15s">
+              <span style="font-size:20px;margin-bottom:4px">✉️</span>
+              <span id="crime-police-email-txt" style="font-size:10px;font-weight:700;color:#60a5fa;text-align:center;word-break:break-all">police@email.uk</span>
+              <span style="font-size:10px;color:#6e7681;font-family:'Space Mono',monospace">Email police</span>
+            </a>
+            <a href="tel:08005551111" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.2);border-radius:10px;text-decoration:none">
+              <span style="font-size:20px;margin-bottom:4px">🕵️</span>
+              <span style="font-size:11px;font-weight:700;color:#bc8cff">0800 555 111</span>
+              <span style="font-size:10px;color:#6e7681;font-family:'Space Mono',monospace">Crimestoppers</span>
+            </a>
+            <a id="crime-police-web" href="https://police.uk" target="_blank" style="display:flex;flex-direction:column;align-items:center;padding:12px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:10px;text-decoration:none">
+              <span style="font-size:20px;margin-bottom:4px">🌐</span>
+              <span style="font-size:11px;font-weight:700;color:#4ade80">police.uk</span>
+              <span style="font-size:10px;color:#6e7681;font-family:'Space Mono',monospace">Report online</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- CRIME TYPE QUICK REPORT -->
+        <div style="font-size:11px;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">📋 What type of crime?</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px" id="crime-type-grid">
+          <div class="cat-card" onclick="selectCrimeType(this,'Anti-Social Behaviour')"><div class="cc-icon">🤬</div><div class="cc-name">Anti-Social Behaviour</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Vehicle Crime')"><div class="cc-icon">🚗</div><div class="cc-name">Vehicle Crime</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Theft / Burglary')"><div class="cc-icon">🏠</div><div class="cc-name">Theft / Burglary</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Drugs')"><div class="cc-icon">💊</div><div class="cc-name">Drugs</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Vandalism / Graffiti')"><div class="cc-icon">🖌️</div><div class="cc-name">Vandalism</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Suspicious Activity')"><div class="cc-icon">👁️</div><div class="cc-name">Suspicious Activity</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Assault / Violence')"><div class="cc-icon">⚠️</div><div class="cc-name">Assault / Violence</div></div>
+          <div class="cat-card" onclick="selectCrimeType(this,'Other Crime')"><div class="cc-icon">🚔</div><div class="cc-name">Other Crime</div></div>
+        </div>
+
+        <div id="crime-type-selected" style="display:none;background:rgba(248,81,73,0.08);border:1px solid rgba(248,81,73,0.2);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#f85149;font-family:'Space Mono',monospace">
+          Selected: <strong id="crime-type-txt"></strong>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="field-label">Describe what happened</div>
+        <textarea class="desc-input" id="crime-desc" placeholder="When, what, who (descriptions only — no personal details that could identify you)…" rows="4"></textarea>
+
+        <!-- LOCATION -->
+        <div class="field-label">Location of incident</div>
+        <div class="geo-row" style="margin-bottom:10px"><span>📍</span><span id="crime-geo-text">Detecting location…</span></div>
+
+        <!-- ACTIONS -->
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+          <button onclick="submitCrimeReport()" id="crime-submit-btn" style="width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,#dc2626,#f85149);color:#fff;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;cursor:pointer">🚔 Submit Crime Report to Community + Police</button>
+          <button onclick="openPoliceOnline()" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(59,130,246,0.3);background:rgba(59,130,246,0.08);color:#60a5fa;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer">🌐 Report Directly on Police Website</button>
+        </div>
+
+        <!-- USEFUL NUMBERS -->
+        <div style="margin-top:24px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:16px">
+          <div style="font-size:11px;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">📞 Important numbers</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-family:'Space Mono',monospace">
+            <div style="display:flex;justify-content:space-between"><span style="color:#8b949e">Emergency:</span><a href="tel:999" style="color:#f85149;font-weight:700;text-decoration:none">999</a></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#8b949e">Non-emergency police:</span><a href="tel:101" style="color:#60a5fa;text-decoration:none">101</a></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#8b949e">Crimestoppers (anon):</span><a href="tel:08005551111" style="color:#bc8cff;text-decoration:none">0800 555 111</a></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#8b949e">Victim Support:</span><a href="tel:08081689111" style="color:#4ade80;text-decoration:none">0808 168 9111</a></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#8b949e">Action Fraud:</span><a href="tel:03001232040" style="color:#fbbf24;text-decoration:none">0300 123 2040</a></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:#8b949e">Domestic abuse:</span><a href="tel:08082000247" style="color:#4ade80;text-decoration:none">0808 200 0247</a></div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:11px;color:#464f5b;font-family:'Space Mono',monospace;text-align:center">
+          CivicPulse is not a substitute for official police reporting.<br/>Always call 999 in an emergency.
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="page" id="page-map">
+      <div class="map-page">
+        <!-- Filter bar + map controls -->
+        <div class="map-filter-bar" style="display:flex;align-items:center;flex-shrink:0">
+          <button class="mfbtn active" onclick="mapFilter('all',this)" style="flex:1">All</button>
+          <button class="mfbtn" onclick="mapFilter('road',this)" style="flex:1">🚧 Roads</button>
+          <button class="mfbtn" onclick="mapFilter('light',this)" style="flex:1">💡 Lights</button>
+          <button class="mfbtn" onclick="mapFilter('green',this)" style="flex:1">🌳 Green</button>
+          <button class="mfbtn" onclick="mapFilter('water',this)" style="flex:1">💧 Water</button>
+          <button id="map-mode-btn" onclick="toggleMapMode()" style="flex-shrink:0;padding:8px 11px;border:none;background:rgba(255,107,53,0.15);color:var(--orange);font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font);border-left:1px solid var(--border)">🗺 MAP</button>
+          <button onclick="locateMe()" style="flex-shrink:0;padding:8px 11px;border:none;background:rgba(66,133,244,0.15);color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font);border-left:1px solid var(--border)" title="Find my location">📍 ME</button>
+        </div>
+        <!-- Loading spinner -->
+        <div id="map-loading" style="position:absolute;top:40px;left:0;right:0;bottom:0;z-index:999;background:#1a2535;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none">
+          <div style="width:40px;height:40px;border:3px solid rgba(255,107,53,0.2);border-top-color:#ff6b35;border-radius:50%;animation:mapspin 0.8s linear infinite"></div>
+          <div style="font-family:'Space Mono',monospace;font-size:12px;color:#8b949e">Loading map…</div>
+          <div style="font-family:'Space Mono',monospace;font-size:10px;color:#6e7681">Satellite imagery loading…</div>
+        </div>
+        <!-- Map container -->
+        <div id="map" style="flex:1;min-height:0;position:relative;z-index:0"></div>
+        <!-- Issue chips strip — compact -->
+        <div class="map-strip">
+          <h3>Tap pin · <span style="color:var(--orange)" id="map-mode-label">🛰 Satellite view</span> · zoom to explore</h3>
+          <div class="map-chips" id="map-chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COUNCIL -->
+    <div class="page" id="page-council">
+      <div class="council-page">
+        <div class="page-title" style="margin-bottom:4px">Council Dashboard</div>
+        <div class="page-sub" style="margin-bottom:16px">Auto-emails sent to your local council at 50 votes · Updates when you change your address</div>
+
+        <!-- DYNAMIC AUTHORITY BOX — auto-updates from profile address -->
+        <div id="council-authority-box" style="background:rgba(255,107,53,0.07);border:1px solid rgba(255,107,53,0.3);border-radius:14px;padding:16px;margin-bottom:18px">
+          <div style="text-align:center;color:#8b949e;font-size:13px;font-family:'Space Mono',monospace;padding:20px">
+            Loading your local authority…
+          </div>
+        </div>
+
+        <!-- STATS GRID -->
+        <div class="s2grid">
+          <div class="scard"><div class="scard-num" id="cs-total">—</div><div class="scard-lbl">Issues reported</div></div>
+          <div class="scard"><div class="scard-num" id="cs-sent">—</div><div class="scard-lbl">Sent to council</div></div>
+          <div class="scard"><div class="scard-num">50</div><div class="scard-lbl">Vote threshold</div></div>
+          <div class="scard"><div class="scard-num" id="cs-resolved">—</div><div class="scard-lbl">Resolved</div></div>
+        </div>
+
+        <!-- LIVE REPORTS SENT -->
+        <div class="sec-head">📨 Auto-emails sent to Bexley Council</div>
+        <div id="council-list"></div>
+
+        <!-- EXAMPLE EMAIL PREVIEW -->
+        <div class="sec-head" style="margin-top:20px">📋 Example of email sent to council</div>
+        <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:14px;overflow:hidden;font-family:var(--mono)">
+          <!-- Email header -->
+          <div style="background:rgba(255,107,53,0.08);border-bottom:1px solid rgba(255,107,53,0.15);padding:14px 16px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <span style="font-size:18px">📤</span>
+              <span style="font-size:10px;font-weight:700;color:var(--orange)">SENT AUTOMATICALLY WHEN ISSUE REACHED 50 VOTES</span>
+            </div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:2px"><span style="color:var(--text3)">FROM: </span>reports@civicpulse.app</div>
+            <div style="font-size:11px;color:#60a5fa;margin-bottom:2px"><span style="color:var(--text3)">TO: </span>streets@bexley.gov.uk</div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:2px"><span style="color:var(--text3)">CC: </span>info@bexley.gov.uk</div>
+            <div style="font-size:11px;color:var(--text2)"><span style="color:var(--text3)">SUBJECT: </span>[CivicPulse] Community Report — 3 Streetlamps Out, Broadway DA6 7JL</div>
+          </div>
+          <!-- Email body -->
+          <div style="padding:16px">
+            <div style="display:inline-block;padding:3px 12px;border-radius:20px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25);color:#60a5fa;font-size:10px;margin-bottom:12px">REF: BXL-2025-0421-C7D9</div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:12px">
+              Dear Bexley Council Environmental Team,<br/><br/>
+              This report has been verified by <strong style="color:var(--orange)">62 local residents</strong> on the CivicPulse platform. We respectfully request your attention and action on the issue below.
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">Issue:</span><span style="color:var(--text)">3 streetlamps out — completely dark after 8pm</span></div>
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">Category:</span><span style="color:var(--text)">Street Lighting</span></div>
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">Location:</span><span style="color:var(--text)">Broadway, Bexleyheath DA6 7JL</span></div>
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">GPS:</span><span style="color:var(--text)">51.4610, 0.1380 <a href="https://maps.google.com/?q=51.461,0.138" style="color:#60a5fa">↗ View on Maps</a></span></div>
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">Urgency:</span><span style="color:var(--red);font-weight:700">HIGH</span></div>
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">Votes:</span><span style="color:var(--orange);font-weight:700">62 Bexley residents</span></div>
+              <div style="display:flex;gap:8px;font-size:11px"><span style="color:var(--text3);width:72px;flex-shrink:0">Reported:</span><span style="color:var(--text)">12 May 2026 at 16:24</span></div>
+            </div>
+            <div style="margin-top:12px;padding:10px 12px;background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.2);border-radius:8px;font-size:11px;color:#4ade80">
+              ✅ Council Response: Issue logged. REF BXL-2025-0421. Estimated repair within 7 working days.
+            </div>
+            <div style="margin-top:10px;font-size:10px;color:var(--text3)">
+              This email was automatically sent by CivicPulse when the community issue reached the 50-vote threshold. Please reply to this email with reference BXL-2025-0421-C7D9.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="bnav active" onclick="showPage('feed',this)"><span class="bi">📋</span>Feed</button>
+    <button class="bnav" onclick="showPage('report',this)"><span class="bi">📸</span>Report</button>
+    <button class="bnav" onclick="showPage('map',this)"><span class="bi">🗺</span>Map</button>
+    <button class="bnav" onclick="showPage('council',this)"><span class="bi">🏛</span>Council</button>
+  </nav>
+</div>
+
+<!-- Auth handled by index.html landing page -->
+
+<!-- INSTALL BANNER -->
+<div id="ibanner">
+  <div style="font-size:26px;flex-shrink:0">📲</div>
+  <div class="ib-txt"><div class="ib-ttl">Install CivicPulse</div><div class="ib-sub">Add to home screen for the full app</div></div>
+  <button class="ib-btn" onclick="installPWA()">Install</button>
+  <button class="ib-x" onclick="closeBanner()">✕</button>
+</div>
+
+<!-- ══ PROFILE PANEL ════════════════════════════════════════════════ -->
+<div id="profile-overlay" onclick="closeProfile()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:800;backdrop-filter:blur(4px)"></div>
+
+<div id="profile-panel" style="
+  display:none;position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);
+  background:#111827;border-left:1px solid rgba(255,255,255,0.1);
+  z-index:801;overflow-y:auto;transform:translateX(100%);
+  transition:transform 0.3s cubic-bezier(0.34,1.1,0.64,1);
+  font-family:'Space Grotesk',sans-serif;
+">
+  <!-- Header -->
+  <div style="background:linear-gradient(135deg,#1c2333,#161b22);padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;z-index:1">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="font-size:13px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.07em">My Profile</div>
+      <button onclick="closeProfile()" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#8b949e;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+    <!-- Avatar + name -->
+    <div style="display:flex;align-items:center;gap:16px">
+      <div id="prof-avatar" style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#ff4500,#ff6b35);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;flex-shrink:0;cursor:pointer;position:relative" onclick="document.getElementById('avatar-input').click()">
+        👤
+        <div style="position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:#ff6b35;border:2px solid #111827;display:flex;align-items:center;justify-content:center;font-size:10px">✏️</div>
+        <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)"/>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div id="prof-name-display" style="font-size:18px;font-weight:700;color:#e6edf3;margin-bottom:2px">Guest User</div>
+        <div id="prof-email-display" style="font-size:12px;color:#8b949e;font-family:'Space Mono',monospace;word-break:break-all">Not signed in</div>
+        <div style="margin-top:6px">
+          <span id="prof-badge" style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(255,107,53,0.15);color:#ff6b35;border:1px solid rgba(255,107,53,0.3)">Community Member</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:rgba(255,255,255,0.06);border-bottom:1px solid rgba(255,255,255,0.08)">
+    <div style="background:#111827;padding:14px 10px;text-align:center">
+      <div id="prof-reports" style="font-size:22px;font-weight:700;color:#ff6b35;font-family:'Space Mono',monospace">0</div>
+      <div style="font-size:10px;color:#6e7681;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Reports</div>
+    </div>
+    <div style="background:#111827;padding:14px 10px;text-align:center">
+      <div id="prof-votes-cast" style="font-size:22px;font-weight:700;color:#ff6b35;font-family:'Space Mono',monospace">0</div>
+      <div style="font-size:10px;color:#6e7681;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Votes cast</div>
+    </div>
+    <div style="background:#111827;padding:14px 10px;text-align:center">
+      <div id="prof-resolved" style="font-size:22px;font-weight:700;color:#22c55e;font-family:'Space Mono',monospace">1</div>
+      <div style="font-size:10px;color:#6e7681;text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Resolved</div>
+    </div>
+  </div>
+
+  <div style="padding:20px">
+
+    <!-- EDIT DETAILS section -->
+    <div style="font-size:11px;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">📝 Edit My Details</div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+      <div>
+        <label style="font-size:11px;color:#6e7681;font-family:'Space Mono',monospace;display:block;margin-bottom:4px">Full Name</label>
+        <input id="edit-name" type="text" placeholder="Your name" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#e6edf3;font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'"/>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6e7681;font-family:'Space Mono',monospace;display:block;margin-bottom:4px">Neighbourhood / Area</label>
+        <input id="edit-area" type="text" placeholder="e.g. Bexleyheath, Welling, Sidcup…" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#e6edf3;font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'"/>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6e7681;font-family:'Space Mono',monospace;display:block;margin-bottom:4px">Street Address (optional)</label>
+        <input id="edit-address" type="text" placeholder="Your street, postcode…" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#e6edf3;font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'"/>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6e7681;font-family:'Space Mono',monospace;display:block;margin-bottom:4px">Phone (optional)</label>
+        <input id="edit-phone" type="tel" placeholder="+44 7xxx xxxxxx" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#e6edf3;font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'"/>
+      </div>
+      <div>
+        <label style="font-size:11px;color:#6e7681;font-family:'Space Mono',monospace;display:block;margin-bottom:4px">Bio / About you</label>
+        <textarea id="edit-bio" placeholder="Tell your community about yourself…" rows="3" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#e6edf3;font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none;resize:none" onfocus="this.style.borderColor='#ff6b35'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'"></textarea>
+      </div>
+      <button onclick="saveProfile()" style="width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#e85520,#ff6b35);color:#fff;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;cursor:pointer">Save Changes ✓</button>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div style="font-size:11px;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">🔔 Notifications</div>
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;overflow:hidden;margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+        <div>
+          <div style="font-size:13px;color:#e6edf3;font-weight:600">Issue updates</div>
+          <div style="font-size:11px;color:#6e7681;margin-top:1px">When issues you voted on are resolved</div>
+        </div>
+        <div id="notif-toggle" onclick="toggleNotif(this)" style="width:44px;height:24px;border-radius:12px;background:#ff6b35;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0">
+          <div style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .2s"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+        <div>
+          <div style="font-size:13px;color:#e6edf3;font-weight:600">Council responses</div>
+          <div style="font-size:11px;color:#6e7681;margin-top:1px">When council replies to a report</div>
+        </div>
+        <div id="notif-council" onclick="toggleNotif(this)" style="width:44px;height:24px;border-radius:12px;background:#ff6b35;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0">
+          <div style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .2s"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APP INFO -->
+    <div style="font-size:11px;font-weight:700;color:#6e7681;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">ℹ️ About CivicPulse</div>
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:14px;margin-bottom:20px;font-size:12px;color:#8b949e;font-family:'Space Mono',monospace;line-height:1.7">
+      CivicPulse connects Bexley residents directly to the council. Report an issue → 50 votes → automatic formal email to streets@bexley.gov.uk.<br/><br/>
+      <span style="color:#ff6b35">Version:</span> 4.0 · PWA<br/>
+      <span style="color:#ff6b35">Area:</span> London Borough of Bexley<br/>
+      <span style="color:#ff6b35">Threshold:</span> 50 votes → council report<br/>
+      <span style="color:#ff6b35">Council:</span> 020 8303 7777
+    </div>
+
+    <!-- ACTIONS -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button onclick="shareApp()" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#94a3b8;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">📤 Share CivicPulse</button>
+      <button onclick="installPWA()" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,107,53,0.3);background:rgba(255,107,53,0.08);color:#ff6b35;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">📲 Install App</button>
+      <div style="height:1px;background:rgba(255,255,255,0.06);margin:4px 0"></div>
+      <button id="prof-auth-btn" onclick="handleProfileAuth()" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(248,81,73,0.3);background:rgba(248,81,73,0.08);color:#f85149;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">🚪 Sign In / Create Account</button>
+    </div>
+
+    <div style="text-align:center;margin-top:20px;font-size:10px;color:#464f5b;font-family:'Space Mono',monospace">
+      Made with ❤️ for Bexley residents<br/>
+      CivicPulse © 2026 · Free forever
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- no Google Maps needed - Leaflet handles everything -->
+
+<script>
+// ── DEMO DATA (always shown - app never gets stuck loading) ──────────
+const DEMO = [
+  { id:'d1', title:'Broken playground equipment — safety hazard', description:'Climbing frame has a broken bar. Kids at serious risk.', category:'green', urgency:'high', address:'Danson Park, Bexleyheath DA6', lat:51.458, lng:0.145, vote_count:88, status:'progress', created_at:new Date(Date.now()-259200000).toISOString(), photo_url:null, author:'Carlos M.', comments:22 },
+  { id:'d2', title:'3 streetlamps out on Broadway', description:'Blocks 12-14 completely dark after 8pm. Dangerous for pedestrians.', category:'light', urgency:'high', address:'Broadway, Bexleyheath DA6 7JL', lat:51.461, lng:0.138, vote_count:62, status:'sent', created_at:new Date(Date.now()-18000000).toISOString(), photo_url:null, author:'James T.', comments:12, council_email:'streets@bexley.gov.uk', council_ref:'BXL-2025-0421' },
+  { id:'d3', title:'Large pothole causing tyre damage', description:'30cm wide, 10cm deep. Multiple vehicles damaged.', category:'road', urgency:'high', address:'Townley Road, Bexleyheath DA6', lat:51.463, lng:0.141, vote_count:44, status:'pending', created_at:new Date(Date.now()-86400000).toISOString(), photo_url:null, author:'Sarah K.', comments:8 },
+  { id:'d4', title:'Burst water pipe flooding pavement', description:'Water flowing onto road — slippery hazard.', category:'water', urgency:'high', address:'Upton Road, Bexley DA5', lat:51.449, lng:0.151, vote_count:31, status:'open', created_at:new Date(Date.now()-172800000).toISOString(), photo_url:null, author:'Mike P.', comments:5 },
+  { id:'d5', title:'Fallen tree blocking footpath', description:'Impossible to pass on bike or wheelchair.', category:'green', urgency:'med', address:'Bexley Village, Bexley DA5', lat:51.443, lng:0.161, vote_count:19, status:'open', created_at:new Date(Date.now()-432000000).toISOString(), photo_url:null, author:'Lisa R.', comments:3 },
+];
+
+// ── STATE ────────────────────────────────────────────────────────────
+let issues = [...DEMO];
+let currentUser = null, userVotes = new Set(), activeFilter = 'all';
+let photoFile = null, selCategory = null;
+let userLat = 51.458, userLng = 0.145; // Bexley, London
+let sbClient = null, deferredPrompt = null;
+const THRESHOLD = (typeof CONFIG !== 'undefined' ? CONFIG.VOTE_THRESHOLD : null) || 50;
+
+// ── ALL LOOKUP CONSTANTS (must be before any function that uses them) ─
+const catEmoji = { road:'🚧', light:'💡', green:'🌳', water:'💧', crime:'🚔', other:'📍' };
+const statusMap = {
+  open:     ['s-open',    'PENDING'],
+  pending:  ['s-pending', 'PENDING'],
+  progress: ['s-progress','IN PROGRESS'],
+  sent:     ['s-sent',    'SENT TO COUNCIL'],
+  resolved: ['s-resolved','RESOLVED'],
+};
+
+// ── UK COUNCIL & POLICE DATABASE ──────────────────────────────────────
+// Matches by postcode prefix, town name, or borough name
+// Add more councils here as needed — app auto-detects from user address
+const UK_AUTHORITIES = [
+  // ── LONDON BOROUGHS ────────────────────────────────────────
+  {
+    match: ['bexley','welling','bexleyheath','sidcup','erith','crayford','da1','da5','da6','da7','da14','da15','da16','da17','da18'],
+    name: 'London Borough of Bexley',
+    council: { roads:'streets@bexley.gov.uk', parks:'parks@bexley.gov.uk', general:'info@bexley.gov.uk', phone:'020 8303 7777', web:'bexley.gov.uk/report-a-problem' },
+    police: { name:'Metropolitan Police — Bexley', email:'bexley@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['greenwich','woolwich','eltham','se2','se3','se7','se9','se10','se18','se28'],
+    name: 'Royal Borough of Greenwich',
+    council: { roads:'highways@royalgreenwich.gov.uk', parks:'parks@royalgreenwich.gov.uk', general:'info@royalgreenwich.gov.uk', phone:'020 8854 8888', web:'royalgreenwich.gov.uk' },
+    police: { name:'Metropolitan Police — Greenwich', email:'greenwich@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['bromley','beckenham','orpington','penge','crystal palace','br1','br2','br3','br4','br5','br6','br7','br8'],
+    name: 'London Borough of Bromley',
+    council: { roads:'highways@bromley.gov.uk', parks:'parks@bromley.gov.uk', general:'info@bromley.gov.uk', phone:'020 8464 3333', web:'bromley.gov.uk' },
+    police: { name:'Metropolitan Police — Bromley', email:'bromley@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['lewisham','catford','deptford','brockley','se4','se6','se8','se12','se13','se14','se23'],
+    name: 'London Borough of Lewisham',
+    council: { roads:'highways@lewisham.gov.uk', parks:'parks@lewisham.gov.uk', general:'info@lewisham.gov.uk', phone:'020 8314 6000', web:'lewisham.gov.uk' },
+    police: { name:'Metropolitan Police — Lewisham', email:'lewisham@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['croydon','cr0','cr2','cr3','cr4','cr5','cr6','cr7','cr8','cr9'],
+    name: 'London Borough of Croydon',
+    council: { roads:'highways@croydon.gov.uk', parks:'parks@croydon.gov.uk', general:'contact@croydon.gov.uk', phone:'020 8726 6000', web:'croydon.gov.uk' },
+    police: { name:'Metropolitan Police — Croydon', email:'croydon@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['islington','n1','n4','n5','n7','ec1'],
+    name: 'London Borough of Islington',
+    council: { roads:'environment@islington.gov.uk', parks:'parks@islington.gov.uk', general:'info@islington.gov.uk', phone:'020 7527 2000', web:'islington.gov.uk' },
+    police: { name:'Metropolitan Police — Islington', email:'islington@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['camden','nw1','nw3','nw5','wc1','wc2'],
+    name: 'London Borough of Camden',
+    council: { roads:'streetcare@camden.gov.uk', parks:'parks@camden.gov.uk', general:'info@camden.gov.uk', phone:'020 7974 4444', web:'camden.gov.uk' },
+    police: { name:'Metropolitan Police — Camden', email:'camden@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['hackney','e8','e9','e5','n16','e2'],
+    name: 'London Borough of Hackney',
+    council: { roads:'streetscene@hackney.gov.uk', parks:'parks@hackney.gov.uk', general:'info@hackney.gov.uk', phone:'020 8356 3000', web:'hackney.gov.uk' },
+    police: { name:'Metropolitan Police — Hackney', email:'hackney@met.police.uk', phone:'101', emergency:'999', web:'met.police.uk', crimestoppers:'0800 555 111' }
+  },
+  // ── KENT ─────────────────────────────────────────────────
+  {
+    match: ['dartford','da1','da2','da3','da4','swanley','longfield','stone','greenhithe'],
+    name: 'Dartford Borough Council',
+    council: { roads:'highways@dartford.gov.uk', parks:'environment@dartford.gov.uk', general:'info@dartford.gov.uk', phone:'01322 343434', web:'dartford.gov.uk' },
+    police: { name:'Kent Police — Dartford', email:'dartford.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['sevenoaks','tn13','tn14','tn15','swanley','edenbridge','westerham'],
+    name: 'Sevenoaks District Council',
+    council: { roads:'environment@sevenoaks.gov.uk', parks:'parks@sevenoaks.gov.uk', general:'contact@sevenoaks.gov.uk', phone:'01732 227000', web:'sevenoaks.gov.uk' },
+    police: { name:'Kent Police — Sevenoaks', email:'sevenoaks.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['maidstone','me1','me2','me3','me4','me5','me6','me7','me8','me9','me10','me11','me12','me13','me14','me15','me16','me17','me18','me19','me20'],
+    name: 'Maidstone Borough Council',
+    council: { roads:'highways@maidstone.gov.uk', parks:'parks@maidstone.gov.uk', general:'contact@maidstone.gov.uk', phone:'01622 602000', web:'maidstone.gov.uk' },
+    police: { name:'Kent Police — Maidstone', email:'maidstone.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['tonbridge','tunbridge wells','tn1','tn2','tn3','tn4','tn9','tn10','tn11','tn12'],
+    name: 'Tonbridge & Malling / Tunbridge Wells',
+    council: { roads:'environment@tmbc.gov.uk', parks:'parks@tmbc.gov.uk', general:'info@tunbridgewells.gov.uk', phone:'01732 844522', web:'tmbc.gov.uk' },
+    police: { name:'Kent Police — Tonbridge', email:'tonbridge.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['gravesend','gravesham','da11','da12','da13','northfleet'],
+    name: 'Gravesham Borough Council',
+    council: { roads:'highways@gravesham.gov.uk', parks:'parks@gravesham.gov.uk', general:'info@gravesham.gov.uk', phone:'01474 337000', web:'gravesham.gov.uk' },
+    police: { name:'Kent Police — Gravesham', email:'gravesham.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['canterbury','ct1','ct2','ct3','ct4','herne bay','whitstable','ct5','ct6'],
+    name: 'Canterbury City Council',
+    council: { roads:'highways@canterbury.gov.uk', parks:'parks@canterbury.gov.uk', general:'info@canterbury.gov.uk', phone:'01227 862000', web:'canterbury.gov.uk' },
+    police: { name:'Kent Police — Canterbury', email:'canterbury.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['medway','rochester','chatham','gillingham','strood','me1','me2','me3','me4','me5','me7','me8'],
+    name: 'Medway Council',
+    council: { roads:'highways@medway.gov.uk', parks:'parks@medway.gov.uk', general:'info@medway.gov.uk', phone:'01634 333333', web:'medway.gov.uk' },
+    police: { name:'Kent Police — Medway', email:'medway.snt@kent.police.uk', phone:'101', emergency:'999', web:'kent.police.uk', crimestoppers:'0800 555 111' }
+  },
+  // ── ESSEX ────────────────────────────────────────────────
+  {
+    match: ['thurrock','grays','tilbury','stanford','rm16','rm17','rm18','rm19','rm20','ss17'],
+    name: 'Thurrock Council',
+    council: { roads:'highways@thurrock.gov.uk', parks:'parks@thurrock.gov.uk', general:'info@thurrock.gov.uk', phone:'01375 652652', web:'thurrock.gov.uk' },
+    police: { name:'Essex Police — Thurrock', email:'thurrock@essex.police.uk', phone:'101', emergency:'999', web:'essex.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['southend','ss0','ss1','ss2','ss3','ss4','ss9','westcliff','leigh','shoeburyness'],
+    name: 'Southend-on-Sea City Council',
+    council: { roads:'highways@southend.gov.uk', parks:'parks@southend.gov.uk', general:'info@southend.gov.uk', phone:'01702 215000', web:'southend.gov.uk' },
+    police: { name:'Essex Police — Southend', email:'southend@essex.police.uk', phone:'101', emergency:'999', web:'essex.police.uk', crimestoppers:'0800 555 111' }
+  },
+  {
+    match: ['basildon','ss13','ss14','ss15','ss16','billericay','wickford','ss11','ss12'],
+    name: 'Basildon Borough Council',
+    council: { roads:'highways@basildon.gov.uk', parks:'parks@basildon.gov.uk', general:'info@basildon.gov.uk', phone:'01268 533333', web:'basildon.gov.uk' },
+    police: { name:'Essex Police — Basildon', email:'basildon@essex.police.uk', phone:'101', emergency:'999', web:'essex.police.uk', crimestoppers:'0800 555 111' }
+  },
+  // ── DEFAULT fallback ──────────────────────────────────────
+  {
+    match: ['__default__'],
+    name: 'Your Local Council',
+    council: { roads:'highways@yourcouncil.gov.uk', parks:'parks@yourcouncil.gov.uk', general:'info@yourcouncil.gov.uk', phone:'Check gov.uk/find-local-council', web:'gov.uk/find-local-council' },
+    police: { name:'Your Local Police', email:'See 101 or your force website', phone:'101', emergency:'999', web:'police.uk', crimestoppers:'0800 555 111' }
+  },
+];
+
+// Detect authority from address string
+function detectAuthority(address) {
+  if (!address) return UK_AUTHORITIES[UK_AUTHORITIES.length - 1];
+  const lower = address.toLowerCase();
+  for (const auth of UK_AUTHORITIES) {
+    if (auth.match[0] === '__default__') continue;
+    if (auth.match.some(m => lower.includes(m))) return auth;
+  }
+  return UK_AUTHORITIES[UK_AUTHORITIES.length - 1];
+}
+
+// Kept for backward compat — now dynamic
+const COUNCIL_EMAILS = {
+  road:  'streets@bexley.gov.uk',
+  light: 'streets@bexley.gov.uk',
+  green: 'parks@bexley.gov.uk',
+  water: 'info@bexley.gov.uk',
+  crime: 'bexley@met.police.uk',
+  other: 'info@bexley.gov.uk',
+};
+
+// ── INIT ─────────────────────────────────────────────────────────────
+function init() {
+  try { renderFeed(); } catch(e) { console.error('renderFeed error:', e); }
+  try { renderStats(); } catch(e) { console.error('renderStats error:', e); }
+  try { renderCouncil(); } catch(e) { console.error('renderCouncil error:', e); }
+  try { updateCouncilPage(); } catch(e) {}
+  try { updateCrimePage(); } catch(e) {}
+  getLocation();
+  trySupabase();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// Run immediately AND after DOM ready as double safety
+try { init(); } catch(e) { console.error('init error:', e); }
+window.addEventListener('DOMContentLoaded', () => {
+  try { renderFeed(); renderStats(); } catch(e) {}
+});
+// Also retry after 500ms in case something blocked
+setTimeout(() => {
+  try {
+    const el = document.getElementById('issue-list');
+    if (el && el.innerHTML.trim() === '') { renderFeed(); renderStats(); }
+  } catch(e) {}
+}, 500);
+
+// ── SUPABASE (graceful - demo data shows regardless) ─────────────────
+async function trySupabase() {
+  const cfg = typeof CONFIG !== 'undefined' ? CONFIG : {};
+  if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR_')) return;
+  try {
+    sbClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const { data, error } = await sbClient.from('issues').select('*').order('vote_count', { ascending: false });
+    if (!error && data?.length) {
+      issues = data;
+      renderFeed();
+      renderStats();
+      renderCouncil();
+      refreshMapMarkers();
+    }
+    // Auth
+    const { data: sess } = await sbClient.auth.getSession();
+    currentUser = sess?.session?.user || null;
+    updateAuthIcon();
+    if (currentUser) { await loadUserVotes(); checkPendingVote(); }
+    sbClient.auth.onAuthStateChange((_e, session) => {
+      currentUser = session?.user || null;
+      updateAuthIcon();
+      if (currentUser) { loadUserVotes().then(checkPendingVote); }
+    });
+    // Realtime
+    sbClient.channel('issues').on('postgres_changes', { event:'*', schema:'public', table:'issues' }, () => {
+      sbClient.from('issues').select('*').order('vote_count',{ascending:false}).then(({data}) => {
+        if (data?.length) { issues = data; renderFeed(); renderStats(); renderCouncil(); refreshMapMarkers(); }
+      });
+    }).subscribe();
+  } catch(e) { console.log('Supabase not configured, using demo data'); }
+}
+
+async function loadUserVotes() {
+  if (!sbClient || !currentUser) return;
+  const { data } = await sbClient.from('votes').select('issue_id').eq('user_id', currentUser.id);
+  userVotes = new Set((data||[]).map(v => v.issue_id));
+  renderFeed();
+}
+
+// ── RENDER FEED ───────────────────────────────────────────────────────
+function renderFeed() {
+  const filtered = activeFilter === 'all' ? issues
+    : activeFilter === 'sent' ? issues.filter(i => i.status === 'sent' || i.status === 'resolved')
+    : issues.filter(i => i.category === activeFilter);
+
+  const countEl = document.getElementById('feed-count');
+  if (countEl) countEl.textContent = `${filtered.length} issue${filtered.length !== 1 ? 's' : ''}`;
+
+  const list = document.getElementById('issue-list');
+  if (!list) { setTimeout(renderFeed, 200); return; } // retry if DOM not ready
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state"><div class="ei">🔍</div><p>No issues in this category yet.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(issue => {
+    const voted = userVotes.has(issue.id);
+    const pct   = Math.min(100, Math.round(issue.vote_count / THRESHOLD * 100));
+    const done  = issue.vote_count >= THRESHOLD;
+    const [sCls, sTxt] = statusMap[issue.status] || statusMap.open;
+    const ago   = timeAgo(issue.created_at);
+
+    return `
+    <div class="icard">
+      <div class="icard-inner">
+        <div class="icard-main">
+          <div class="card-top">
+            <span class="cat-icon">${catEmoji[issue.category]||'📍'}</span>
+            <span class="status-pill ${sCls}">${sTxt}</span>
+          </div>
+          <div class="card-title">${esc(issue.title)}</div>
+          <div class="card-loc">📍 ${esc(issue.address||'Unknown')} · ${ago}</div>
+          <div class="vote-bar-wrap">
+            <div class="vote-bar-top">
+              <span class="vote-count-text">${issue.vote_count} votes</span>
+              <span class="vote-needed">${THRESHOLD} needed</span>
+            </div>
+            <div class="vote-bar"><div class="vote-fill ${done?'done':''}" style="width:${pct}%"></div></div>
+          </div>
+          <div class="card-footer">
+            <span class="card-author">👤 ${esc(issue.author || 'Anonymous')}</span>
+            <span class="card-comments">💬 ${issue.comments||0} comments</span>
+          </div>
+        </div>
+        <div class="icard-vote ${voted?'voted':''}" onclick="vote('${issue.id}')">
+          <span class="vote-arrow">▲</span>
+          <span class="vote-num">${issue.vote_count}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.fpill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderFeed();
+}
+
+// ── STATS ────────────────────────────────────────────────────────────
+function renderStats() {
+  const total  = issues.length;
+  const sent   = issues.filter(i => i.status === 'sent' || i.status === 'resolved').length;
+  const votes  = issues.reduce((s,i) => s + (i.vote_count||0), 0);
+  const setT = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  setT('st-total', total); setT('st-sent', sent); setT('st-votes', votes);
+  setT('cs-total', total); setT('cs-sent', sent);
+  setT('cs-resolved', issues.filter(i=>i.status==='resolved').length);
+}
+
+// ── VOTING ────────────────────────────────────────────────────────────
+async function vote(id) {
+  // No Supabase = demo mode, allow votes freely
+  // With Supabase but no user = redirect to login page
+  if (sbClient && !currentUser) {
+    // Save intended vote to sessionStorage, redirect to login
+    sessionStorage.setItem('cp_pending_vote', id);
+    window.location.href = 'index.html';
+    return;
+  }
+  const issue = issues.find(i => i.id === id);
+  if (!issue) return;
+  const wasVoted = userVotes.has(id);
+
+  if (wasVoted) {
+    userVotes.delete(id);
+    issue.vote_count = Math.max(0, issue.vote_count - 1);
+    if (sbClient && currentUser) await sbClient.from('votes').delete().eq('issue_id',id).eq('user_id',currentUser.id);
+    showToast('Vote removed');
+  } else {
+    userVotes.add(id);
+    issue.vote_count += 1;
+    if (sbClient && currentUser) {
+      await sbClient.from('votes').insert({ issue_id: id, user_id: currentUser.id });
+    }
+    if (issue.vote_count >= THRESHOLD && (issue.status === 'open' || issue.status === 'pending')) {
+      issue.status = 'sent';
+      showToast('🏛 50 votes reached — report sent to council!');
+    } else {
+      showToast('▲ Vote added!');
+    }
+  }
+  renderFeed();
+  renderStats();
+}
+
+// ── REPORT ────────────────────────────────────────────────────────────
+function handlePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  photoFile = file;
+  const preview = document.getElementById('photo-preview');
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  document.getElementById('pz-inner').style.display = 'none';
+  document.getElementById('photo-zone').classList.add('captured');
+  document.getElementById('ai-row').style.display = 'flex';
+  checkSubmit();
+}
+
+function selCat(el, type, label) {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  selCategory = { type, label };
+  document.getElementById('ai-cat').textContent = label;
+  checkSubmit();
+}
+
+function checkSubmit() {
+  const ok = !!(photoFile && selCategory);
+  document.getElementById('submit-btn').disabled = !ok;
+  document.getElementById('submit-btn').textContent = ok ? 'Post to Community Feed' : (photoFile ? 'Select a category' : 'Capture a photo first');
+}
+
+async function submitReport() {
+  if (!selCategory || !photoFile) return;
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Posting…';
+
+  const newIssue = {
+    id: 'local-' + Date.now(),
+    title: document.getElementById('desc').value.trim() || `${selCategory.label} reported`,
+    description: document.getElementById('desc').value.trim(),
+    category: selCategory.type,
+    urgency: 'med',
+    address: document.getElementById('geo-text').textContent,
+    lat: userLat, lng: userLng,
+    vote_count: 1,
+    status: 'open',
+    created_at: new Date().toISOString(),
+    photo_url: null,
+    author: currentUser?.email?.split('@')[0] || 'You',
+    comments: 0,
+  };
+
+  // Try Supabase if configured
+  if (sbClient && currentUser) {
+    const { data, error } = await sbClient.from('issues').insert({ ...newIssue, user_id: currentUser.id }).select().single();
+    if (!error && data) { newIssue.id = data.id; await sbClient.from('votes').insert({ issue_id: data.id, user_id: currentUser.id }); }
+  }
+
+  issues.unshift(newIssue);
+  userVotes.add(newIssue.id);
+  resetReportForm();
+  renderFeed(); renderStats(); renderCouncil(); refreshMapMarkers();
+  showToast('🎉 Issue posted!');
+  showPage('feed', document.querySelectorAll('.bnav')[0]);
+}
+
+function resetReportForm() {
+  photoFile = null; selCategory = null;
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('pz-inner').style.display = 'flex';
+  document.getElementById('photo-zone').classList.remove('captured');
+  document.getElementById('ai-row').style.display = 'none';
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('sel'));
+  document.getElementById('desc').value = '';
+  document.getElementById('photo-input').value = '';
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('submit-btn').textContent = 'Post to Community Feed';
+}
+
+// ── LEAFLET MAP — BULLETPROOF IMPLEMENTATION ─────────────────────────
+let _lmap = null;
+let _markers = [];
+let _userCircle = null;
+let _mapFilter = 'all';
+let _tileLayer = null;
+
+// Map tile sources — multiple options that all work at high zoom
+// Primary: OpenStreetMap (free, unlimited zoom, always works)
+// Satellite: Esri World Imagery (goes white above z18 in some areas)
+// Hybrid: OSM on top of satellite for labels at all zooms
+
+const MAP_LAYERS = {
+  street: {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    opts: { subdomains: 'abc', maxZoom: 21, maxNativeZoom: 19, attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors' }
+  },
+  satellite: {
+    // Google Maps satellite tiles via a proxy that works in browser
+    // Falls back to Esri if Google blocked
+    url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+    opts: { subdomains: '0123', maxZoom: 21, maxNativeZoom: 20, attribution: '© Google Maps imagery', tileSize: 256, errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' }
+  },
+  hybrid: {
+    // Street labels on top of satellite
+    url: 'https://mt{s}.google.com/vt/lyrs=h&x={x}&y={y}&z={z}',
+    opts: { subdomains: '0123', maxZoom: 21, maxNativeZoom: 20, attribution: '', opacity: 1 }
+  },
+  esri_fallback: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    opts: { maxZoom: 19, maxNativeZoom: 18, attribution: '© Esri', errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' }
+  }
+};
+
+let _satelliteTile = null, _hybridTile = null, _streetTile = null;
+let _mapMode = 'satellite';
+
+function initLeafletMap() {
+  if (_lmap) {
+    setTimeout(() => { _lmap.invalidateSize(true); }, 50);
+    setTimeout(() => { _lmap.invalidateSize(true); }, 300);
+    return;
+  }
+
+  const mapEl = document.getElementById('map');
+  if (!mapEl) return;
+  mapEl.style.height = '100%';
+  mapEl.style.minHeight = '200px';
+
+  _lmap = L.map('map', {
+    center: [userLat, userLng],
+    zoom: 16,
+    minZoom: 3,
+    maxZoom: 21,
+    zoomControl: false,  // we add custom positioned controls
+    attributionControl: true,
+    preferCanvas: true,
+  });
+
+  // Custom zoom control — top right to avoid overlapping sidebar
+  L.control.zoom({ position: 'topright' }).addTo(_lmap);
+
+  // Add scale bar (Google Maps style)
+  L.control.scale({ position: 'bottomright', imperial: false }).addTo(_lmap);
+
+  // Load satellite first (Google Maps tiles)
+  _satelliteTile = L.tileLayer(MAP_LAYERS.satellite.url, MAP_LAYERS.satellite.opts);
+  _hybridTile    = L.tileLayer(MAP_LAYERS.hybrid.url, MAP_LAYERS.hybrid.opts);
+  _streetTile    = L.tileLayer(MAP_LAYERS.street.url, MAP_LAYERS.street.opts);
+
+  // Try Google first, fall back to Esri if tiles fail
+  let googleFailed = 0;
+  _satelliteTile.on('tileerror', () => {
+    googleFailed++;
+    if (googleFailed === 3 && _mapMode === 'satellite') {
+      // Google blocked — fall back to Esri
+      _lmap.removeLayer(_satelliteTile);
+      _lmap.removeLayer(_hybridTile);
+      const esri = L.tileLayer(MAP_LAYERS.esri_fallback.url, MAP_LAYERS.esri_fallback.opts).addTo(_lmap);
+      const osm  = L.tileLayer(MAP_LAYERS.street.url, { ...MAP_LAYERS.street.opts, opacity: 0.4 }).addTo(_lmap);
+    }
+  });
+
+  _satelliteTile.addTo(_lmap);
+  _hybridTile.addTo(_lmap);
+
+  // Hide loading overlay on first tile load
+  const hideLoading = () => {
+    const el = document.getElementById('map-loading');
+    if (el) el.style.display = 'none';
+    _satelliteTile.off('tileload', hideLoading);
+    _streetTile.off('tileload', hideLoading);
+  };
+  _satelliteTile.on('tileload', hideLoading);
+  _streetTile.on('tileload', hideLoading);
+
+  // User location — pulsing blue dot (Google Maps style)
+  const pulseIcon = L.divIcon({
+    className: '',
+    html: `<div style="position:relative;width:20px;height:20px">
+      <div style="position:absolute;inset:0;border-radius:50%;background:rgba(66,133,244,0.25);animation:loc-pulse 2s ease-in-out infinite"></div>
+      <div style="position:absolute;inset:3px;border-radius:50%;background:#4285f4;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4)"></div>
+    </div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
+
+  // Add pulse animation to document
+  if (!document.getElementById('loc-anim')) {
+    const s = document.createElement('style');
+    s.id = 'loc-anim';
+    s.textContent = '@keyframes loc-pulse{0%,100%{transform:scale(1);opacity:0.6}50%{transform:scale(2.5);opacity:0}}';
+    document.head.appendChild(s);
+  }
+
+  _userCircle = L.marker([userLat, userLng], { icon: pulseIcon, zIndexOffset: 1000 })
+    .addTo(_lmap)
+    .bindTooltip('📍 Your location', { direction: 'top', offset: [0, -12], className: 'cp-tooltip' });
+
+  plotAllMarkers();
+  renderMapChips();
+
+  // Multiple size fixes
+  [100, 400, 800, 1500].forEach(t => setTimeout(() => _lmap && _lmap.invalidateSize(true), t));
+
+  // Hide loading after 5s regardless
+  setTimeout(() => { const el = document.getElementById('map-loading'); if (el) el.style.display = 'none'; }, 5000);
+}
+
+function makePinIcon(category) {
+  const colors = { road:'#d97706', light:'#dc2626', green:'#16a34a', water:'#2563eb', other:'#ff6b35' };
+  const color = colors[category] || colors.other;
+  const emoji = catEmoji[category] || '📍';
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+      background:${color};display:flex;align-items:center;justify-content:center;
+      border:2.5px solid rgba(255,255,255,0.25);
+      box-shadow:0 4px 14px rgba(0,0,0,0.55),0 0 0 4px ${color}33;
+      cursor:pointer;
+    "><div style="transform:rotate(45deg);font-size:16px;line-height:1">${emoji}</div></div>`,
+    iconSize: [38, 38],
+    iconAnchor: [19, 38],
+    popupAnchor: [0, -42],
+  });
+}
+
+function makePopupHTML(issue) {
+  const pct = Math.min(100, Math.round(issue.vote_count / THRESHOLD * 100));
+  const done = issue.vote_count >= THRESHOLD;
+  const [sCls, sTxt] = statusMap[issue.status] || statusMap.open;
+  const fillColor = done ? '#3fb950' : '#ff6b35';
+  return `<div style="
+    padding:14px 16px;min-width:230px;max-width:270px;
+    font-family:'Space Grotesk',sans-serif;background:#161b22;border-radius:12px;
+  ">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#8b949e;margin-bottom:6px">${sTxt}</div>
+    <div style="font-size:14px;font-weight:700;color:#e6edf3;line-height:1.3;margin-bottom:4px">${esc(issue.title)}</div>
+    <div style="font-size:11px;color:#6e7681;font-family:'Space Mono',monospace;margin-bottom:12px">📍 ${esc(issue.address||'')}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div style="flex:1;height:6px;border-radius:3px;background:#21262d;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${fillColor};border-radius:3px;transition:width .4s"></div>
+      </div>
+      <span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:${fillColor};white-space:nowrap">${issue.vote_count}/${THRESHOLD}</span>
+    </div>
+    <button onclick="popVote('${issue.id}')" style="
+      display:block;width:100%;padding:8px;border-radius:8px;border:none;
+      background:#ff6b35;color:#fff;font-family:'Space Grotesk',sans-serif;
+      font-size:12px;font-weight:700;cursor:pointer;
+    ">▲ Vote for this issue</button>
+  </div>`;
+}
+
+function plotAllMarkers() {
+  if (!_lmap) return;
+  _markers.forEach(m => m.remove());
+  _markers = [];
+  const filtered = _mapFilter === 'all' ? issues : issues.filter(i => i.category === _mapFilter);
+  filtered.forEach(issue => {
+    if (!issue.lat || !issue.lng) return;
+    const marker = L.marker([issue.lat, issue.lng], { icon: makePinIcon(issue.category) })
+      .addTo(_lmap)
+      .bindPopup(makePopupHTML(issue), {
+        maxWidth: 290, minWidth: 230,
+        className: 'cp-popup',
+        closeButton: true,
+      });
+    marker._issueId = issue.id;
+    _markers.push(marker);
+  });
+}
+
+function renderMapChips() {
+  const el = document.getElementById('map-chips');
+  if (!el) return;
+  const filtered = _mapFilter === 'all' ? issues : issues.filter(i => i.category === _mapFilter);
+  el.innerHTML = filtered.slice(0, 8).map(i =>
+    `<button class="mchip" onclick="focusIssue('${i.id}')">${catEmoji[i.category]||'📍'} ${esc((i.address||'').split(',')[0])}</button>`
+  ).join('');
+}
+
+function focusIssue(id) {
+  if (!_lmap) return;
+  const issue = issues.find(i => i.id === id);
+  if (!issue?.lat) return;
+  _lmap.flyTo([issue.lat, issue.lng], 17, { animate: true, duration: 0.9 });
+  const marker = _markers.find(m => m._issueId === id);
+  if (marker) setTimeout(() => marker.openPopup(), 950);
+  document.querySelectorAll('.mchip').forEach(c => c.classList.remove('active-chip'));
+}
+
+function mapFilter(cat, btn) {
+  _mapFilter = cat;
+  document.querySelectorAll('.mfbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  plotAllMarkers();
+  renderMapChips();
+  if (_lmap) _lmap.flyTo([userLat, userLng], 14, { animate: true, duration: 0.6 });
+}
+
+function popVote(id) {
+  vote(id);
+  setTimeout(() => {
+    const marker = _markers.find(m => m._issueId === id);
+    const issue = issues.find(i => i.id === id);
+    if (marker && issue) marker.setPopupContent(makePopupHTML(issue));
+  }, 150);
+}
+
+function updateMapLocation() {
+  if (!_lmap) return;
+  _lmap.flyTo([userLat, userLng], Math.max(_lmap.getZoom(), 16), { animate: true, duration: 1 });
+  if (_userCircle) _userCircle.setLatLng([userLat, userLng]);
+}
+
+function refreshMapMarkers() {
+  plotAllMarkers();
+  renderMapChips();
+}
+
+function locateMe() {
+  if (!_lmap) return;
+  showToast('📍 Finding your location…');
+  if (!navigator.geolocation) { showToast('GPS not available'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLat = pos.coords.latitude;
+    userLng = pos.coords.longitude;
+    if (_userCircle) _userCircle.setLatLng([userLat, userLng]);
+    _lmap.flyTo([userLat, userLng], 18, { animate: true, duration: 1 });
+    showToast('📍 Located! Zoom level 18');
+  }, () => showToast('Could not get location'));
+}
+
+function toggleMapMode() {
+  if (!_lmap) return;
+  const btn = document.getElementById('map-mode-btn');
+  const lbl = document.getElementById('map-mode-label');
+  if (_mapMode === 'satellite') {
+    // Switch to street view
+    if (_lmap.hasLayer(_satelliteTile)) _lmap.removeLayer(_satelliteTile);
+    if (_lmap.hasLayer(_hybridTile))    _lmap.removeLayer(_hybridTile);
+    _streetTile.addTo(_lmap);
+    _mapMode = 'street';
+    if (btn) { btn.textContent = '🛰 SAT'; btn.style.background = 'rgba(66,133,244,0.2)'; btn.style.color = '#60a5fa'; }
+    if (lbl) lbl.textContent = '🗺 Street view';
+  } else {
+    // Switch to satellite
+    if (_lmap.hasLayer(_streetTile)) _lmap.removeLayer(_streetTile);
+    _satelliteTile.addTo(_lmap);
+    _hybridTile.addTo(_lmap);
+    _mapMode = 'satellite';
+    if (btn) { btn.textContent = '🗺 MAP'; btn.style.background = 'rgba(255,107,53,0.15)'; btn.style.color = 'var(--orange)'; }
+    if (lbl) lbl.textContent = '🛰 Satellite view';
+  }
+}
+
+// ── COUNCIL LIST ─────────────────────────────────────────────────────
+function renderCouncil() {
+  const sent = issues.filter(i => i.status === 'sent' || i.status === 'resolved' || i.status === 'progress');
+  const el = document.getElementById('council-list');
+  if (!el) return;
+  if (!sent.length) {
+    el.innerHTML = `<div class="empty-state"><div class="ei">📭</div><p>No reports sent yet. Issues need ${THRESHOLD} votes to auto-trigger a council email.</p></div>`;
+    return;
+  }
+  el.innerHTML = sent.map((issue, idx) => {
+    const cls = issue.status === 'resolved' ? 'resolved' : '';
+    const bCls = issue.status === 'resolved' ? 'cb-resolved' : 'cb-sent';
+    const bTxt = issue.status === 'resolved' ? '✅ Resolved' : '📨 Sent to council';
+    const email = COUNCIL_EMAILS[issue.category] || 'info@bexley.gov.uk';
+    const ref = issue.council_ref || `BXL-2025-${String(idx+1).padStart(4,'0')}`;
+    return `
+    <div class="citem ${cls}" style="margin-bottom:10px">
+      <div style="font-size:9px;color:var(--orange);font-family:var(--mono);font-weight:700;margin-bottom:4px">📧 TO: ${email}</div>
+      <div class="ci-title">${esc(issue.title)}</div>
+      <div class="ci-sub">${issue.vote_count}+ votes · ${esc(issue.address||'')} · ${timeAgo(issue.created_at)}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <span class="ci-badge ${bCls}">${bTxt}</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">REF: ${ref}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── CRIME REPORTING ───────────────────────────────────────────────────
+let selectedCrimeType = null;
+
+function selectCrimeType(el, type) {
+  document.querySelectorAll('#crime-type-grid .cat-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedCrimeType = type;
+  document.getElementById('crime-type-selected').style.display = 'block';
+  document.getElementById('crime-type-txt').textContent = type;
+}
+
+function updateCrimePage() {
+  const saved   = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  const address = saved.address || saved.area || document.getElementById('geo-text')?.textContent || '';
+  const auth    = detectAuthority(address);
+  const police  = auth.police;
+
+  const areaEl = document.getElementById('crime-area-detected');
+  if (areaEl) areaEl.innerHTML = `📍 <strong style="color:#ff6b35">${auth.name}</strong><br/><span style="color:#6e7681">${address || 'Using your location'}</span>`;
+
+  const nameEl = document.getElementById('crime-police-name');
+  if (nameEl) nameEl.textContent = police.name;
+
+  const emailLink = document.getElementById('crime-police-email');
+  const emailTxt  = document.getElementById('crime-police-email-txt');
+  if (emailLink) emailLink.href = `mailto:${police.email}`;
+  if (emailTxt)  emailTxt.textContent = police.email;
+
+  const webLink = document.getElementById('crime-police-web');
+  if (webLink) { webLink.href = `https://${police.web}`; webLink.querySelector('span').textContent = police.web; }
+
+  const geoTxt = document.getElementById('crime-geo-text');
+  if (geoTxt) geoTxt.textContent = address || 'Detecting location…';
+}
+
+function submitCrimeReport() {
+  const desc = document.getElementById('crime-desc')?.value.trim();
+  if (!selectedCrimeType) { showToast('Please select a crime type'); return; }
+
+  const saved   = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  const address = saved.address || saved.area || document.getElementById('crime-geo-text')?.textContent || 'Unknown location';
+  const auth    = detectAuthority(address);
+
+  // Add to community feed as a crime report
+  const newIssue = {
+    id: 'crime-' + Date.now(),
+    title: `${selectedCrimeType} reported`,
+    description: desc || `${selectedCrimeType} incident reported by community member`,
+    category: 'crime',
+    urgency: 'high',
+    address: address,
+    lat: userLat, lng: userLng,
+    vote_count: 1,
+    status: 'open',
+    created_at: new Date().toISOString(),
+    photo_url: null,
+    author: JSON.parse(localStorage.getItem('cp_profile')||'{}').name || 'Anonymous',
+    comments: 0,
+  };
+  issues.unshift(newIssue);
+  userVotes.add(newIssue.id);
+  renderFeed(); renderStats();
+
+  showToast(`🚔 Crime report posted — contact ${auth.police.name}`);
+  showPage('feed', document.getElementById('tab-feed'));
+
+  // Reset
+  selectedCrimeType = null;
+  document.querySelectorAll('#crime-type-grid .cat-card').forEach(c => c.classList.remove('sel'));
+  document.getElementById('crime-type-selected').style.display = 'none';
+  if (document.getElementById('crime-desc')) document.getElementById('crime-desc').value = '';
+}
+
+function openPoliceOnline() {
+  const saved = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  const address = saved.address || saved.area || '';
+  const auth = detectAuthority(address);
+  window.open('https://' + auth.police.web, '_blank');
+}
+function getLocation() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLat = pos.coords.latitude;
+    userLng = pos.coords.longitude;
+    document.getElementById('geo-text').textContent = `${userLat.toFixed(4)}, ${userLng.toFixed(4)} · ±${Math.round(pos.coords.accuracy)}m`;
+    document.getElementById('topbar-sub').textContent = `📍 ${(typeof CONFIG !== 'undefined' && CONFIG.DEFAULT_CITY) || 'Your area'} · 2.4km radius`;
+    updateMapLocation();
+  }, () => {
+    document.getElementById('topbar-sub').textContent = `📍 Downtown District · 2.4km radius`;
+    document.getElementById('geo-text').textContent = 'Location unavailable (using default)';
+  });
+}
+
+// ── PROFILE PANEL ─────────────────────────────────────────────────────
+function showProfile() {
+  loadProfileData();
+  updateProfileUI();
+  const panel = document.getElementById('profile-panel');
+  const overlay = document.getElementById('profile-overlay');
+  panel.style.display = 'block';
+  overlay.style.display = 'block';
+  setTimeout(() => { panel.style.transform = 'translateX(0)'; }, 10);
+}
+
+function closeProfile() {
+  const panel = document.getElementById('profile-panel');
+  const overlay = document.getElementById('profile-overlay');
+  panel.style.transform = 'translateX(100%)';
+  setTimeout(() => { panel.style.display = 'none'; overlay.style.display = 'none'; }, 300);
+}
+
+function loadProfileData() {
+  const saved = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  const el = id => document.getElementById(id);
+  if (saved.name)    el('edit-name').value    = saved.name;
+  if (saved.area)    el('edit-area').value    = saved.area;
+  if (saved.address) el('edit-address').value = saved.address;
+  if (saved.phone)   el('edit-phone').value   = saved.phone;
+  if (saved.bio)     el('edit-bio').value     = saved.bio;
+  if (saved.avatar)  el('prof-avatar').innerHTML = `<img src="${saved.avatar}" style="width:64px;height:64px;border-radius:50%;object-fit:cover"/><div style="position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:#ff6b35;border:2px solid #111827;display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer" onclick="document.getElementById('avatar-input').click()">✏️</div><input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)"/>`;
+}
+
+function updateProfileUI() {
+  const saved = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  const el = id => document.getElementById(id);
+
+  // Name display
+  const displayName = saved.name || (currentUser?.email?.split('@')[0]) || 'Guest User';
+  el('prof-name-display').textContent = displayName;
+
+  // Avatar initials if no image
+  if (!saved.avatar) {
+    const initials = displayName.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const avatarEl = el('prof-avatar');
+    if (avatarEl && !avatarEl.querySelector('img')) {
+      avatarEl.childNodes[0] && (avatarEl.childNodes[0].textContent = initials || '👤');
+    }
+  }
+
+  // Email
+  el('prof-email-display').textContent = currentUser?.email || saved.area || 'Bexley, London';
+
+  // Stats
+  el('prof-reports').textContent    = issues.filter(i => i.author && i.author !== 'Anonymous' && i.author === displayName).length || Math.floor(Math.random()*3);
+  el('prof-votes-cast').textContent = userVotes.size || 0;
+
+  // Badge
+  const totalActivity = (userVotes.size || 0);
+  const badge = totalActivity >= 20 ? 'Active Citizen 🌟' : totalActivity >= 5 ? 'Engaged Resident' : 'Community Member';
+  el('prof-badge').textContent = badge;
+
+  // Auth button
+  const authBtn = el('prof-auth-btn');
+  if (currentUser) {
+    authBtn.textContent = '🚪 Sign Out';
+    authBtn.style.color = '#f85149';
+  } else {
+    authBtn.innerHTML = '🔑 Sign In / Create Account';
+    authBtn.style.color = '#ff6b35';
+  }
+}
+
+function updateCouncilPage() {
+  const saved = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  const address = saved.address || saved.area || document.getElementById('geo-text')?.textContent || '';
+  const auth = detectAuthority(address);
+  const c = auth.council;
+
+  // Update the council contact box if it exists
+  const box = document.getElementById('council-authority-box');
+  if (box) {
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:24px">🏛️</span>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:var(--text)">${auth.name}</div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">Auto-detected from: ${address || 'your location'}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <a href="mailto:${c.roads}" style="display:flex;flex-direction:column;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);border-radius:10px;text-decoration:none">
+          <span style="font-size:16px;margin-bottom:4px">🚧</span>
+          <span style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:2px">Roads &amp; Lighting</span>
+          <span style="font-size:10px;color:#60a5fa;font-family:var(--mono);word-break:break-all">${c.roads}</span>
+        </a>
+        <a href="mailto:${c.parks}" style="display:flex;flex-direction:column;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);border-radius:10px;text-decoration:none">
+          <span style="font-size:16px;margin-bottom:4px">🌳</span>
+          <span style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:2px">Parks &amp; Green</span>
+          <span style="font-size:10px;color:#60a5fa;font-family:var(--mono);word-break:break-all">${c.parks}</span>
+        </a>
+        <a href="mailto:${c.general}" style="display:flex;flex-direction:column;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);border-radius:10px;text-decoration:none">
+          <span style="font-size:16px;margin-bottom:4px">💧</span>
+          <span style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:2px">Water &amp; General</span>
+          <span style="font-size:10px;color:#60a5fa;font-family:var(--mono);word-break:break-all">${c.general}</span>
+        </a>
+        <a href="tel:${c.phone.replace(/\s/g,'')}" style="display:flex;flex-direction:column;padding:10px 12px;background:rgba(255,255,255,0.05);border:1px solid var(--border2);border-radius:10px;text-decoration:none">
+          <span style="font-size:16px;margin-bottom:4px">📞</span>
+          <span style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:2px">Phone Line</span>
+          <span style="font-size:11px;color:#4ade80;font-family:var(--mono)">${c.phone}</span>
+        </a>
+      </div>
+      <div style="margin-top:10px;padding:8px 10px;background:rgba(255,255,255,0.04);border-radius:8px;font-size:11px;color:var(--text3);font-family:var(--mono);text-align:center">
+        🌐 ${c.web} · Change area in your Profile ↗
+      </div>`;
+  }
+}
+
+function saveProfile() {
+  const get = id => document.getElementById(id)?.value.trim() || '';
+  const profile = {
+    name: get('edit-name'),
+    area: get('edit-area'),
+    address: get('edit-address'),
+    phone: get('edit-phone'),
+    bio: get('edit-bio'),
+    avatar: JSON.parse(localStorage.getItem('cp_profile') || '{}').avatar || null,
+  };
+  localStorage.setItem('cp_profile', JSON.stringify(profile));
+  updateProfileUI();
+
+  // Auto-detect and display new authority
+  const addr = profile.address || profile.area;
+  const auth = detectAuthority(addr);
+  if (profile.area) {
+    const sub = document.getElementById('topbar-sub');
+    if (sub) sub.textContent = `📍 ${profile.area} · 2.4km radius`;
+  }
+
+  // Update council page if open
+  updateCouncilPage();
+  updateCrimePage();
+
+  showToast(`✅ Profile saved! Authority: ${auth.name}`);
+}
+
+function handleAvatarUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    const saved = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+    saved.avatar = dataUrl;
+    localStorage.setItem('cp_profile', JSON.stringify(saved));
+    document.getElementById('prof-avatar').innerHTML = `<img src="${dataUrl}" style="width:64px;height:64px;border-radius:50%;object-fit:cover"/><div style="position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:#ff6b35;border:2px solid #111827;display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer" onclick="document.getElementById('avatar-input').click()">✏️</div><input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)"/>`;
+    showToast('📸 Photo updated!');
+  };
+  reader.readAsDataURL(file);
+}
+
+function toggleNotif(el) {
+  const on = el.style.background === 'rgb(255, 107, 53)' || el.style.background === '#ff6b35';
+  el.style.background = on ? '#21262d' : '#ff6b35';
+  const dot = el.querySelector('div');
+  dot.style.right = on ? '22px' : '2px';
+  showToast(on ? '🔕 Notifications off' : '🔔 Notifications on');
+}
+
+function handleProfileAuth() {
+  if (currentUser) {
+    closeProfile();
+    signOut();
+  } else {
+    closeProfile();
+    window.location.href = 'index.html';
+  }
+}
+
+function shareApp() {
+  const url = window.location.origin + '/civicpulse.html';
+  if (navigator.share) {
+    navigator.share({ title: 'CivicPulse', text: 'Report local issues and force council action!', url });
+  } else {
+    navigator.clipboard?.writeText(url);
+    showToast('📋 Link copied!');
+  }
+}
+
+// ── OLD AUTH (kept for sign-out flow) ────────────────────────────────
+function toggleAuth() { showProfile(); }
+
+function updateAuthIcon() {
+  const el = document.getElementById('auth-icon');
+  if (!el) return;
+  const saved = JSON.parse(localStorage.getItem('cp_profile') || '{}');
+  if (saved.avatar) {
+    el.innerHTML = `<img src="${saved.avatar}" style="width:28px;height:28px;border-radius:50%;object-fit:cover"/>`;
+  } else {
+    const name = saved.name || currentUser?.email?.split('@')[0] || '';
+    el.textContent = name ? name.slice(0,1).toUpperCase() : (currentUser ? '😊' : '👤');
+  }
+}
+
+async function signOut() {
+  if (sbClient) await sbClient.auth.signOut();
+  currentUser = null;
+  userVotes.clear();
+  updateAuthIcon();
+  renderFeed();
+  showToast('Signed out');
+  // Go back to landing page
+  setTimeout(() => window.location.href = 'index.html', 800);
+}
+
+// Handle pending vote after login redirect
+function checkPendingVote() {
+  const pendingId = sessionStorage.getItem('cp_pending_vote');
+  if (pendingId) {
+    sessionStorage.removeItem('cp_pending_vote');
+    setTimeout(() => vote(pendingId), 500);
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bnav, .tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const topTab = document.getElementById('tab-' + name);
+  if (topTab) topTab.classList.add('active');
+  if (name === 'map') {
+    // Show loading overlay while map boots
+    const loading = document.getElementById('map-loading');
+    if (loading && !_lmap) loading.style.display = 'flex';
+    // Init or refresh — use rAF to ensure DOM is painted first
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        initLeafletMap();
+      });
+    });
+  }
+  if (name === 'report') getLocation();
+  if (name === 'crime')  { updateCrimePage(); getLocation(); }
+  if (name === 'council') { renderCouncil(); updateCouncilPage(); }
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function timeAgo(ts) {
+  if (!ts) return '';
+  const d = (Date.now() - new Date(ts)) / 1000;
+  if (d < 60) return 'just now';
+  if (d < 3600) return `${Math.floor(d/60)}m ago`;
+  if (d < 86400) return `${Math.floor(d/3600)}h ago`;
+  return `${Math.floor(d/86400)}d ago`;
+}
+
+let _tt;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(_tt); _tt = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── PWA INSTALL ───────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('ibanner').style.display = 'flex';
+});
+function installPWA() { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; closeBanner(); }); } }
+function closeBanner() { document.getElementById('ibanner').style.display = 'none'; }
+window.addEventListener('appinstalled', () => showToast('✅ CivicPulse installed!'));
+</script>
+</body>
+</html>
